@@ -153,6 +153,7 @@ img{display:block}
 .tagline{font-style:italic;color:#AEB6C6;margin-top:12px;font-size:16.5px}
 .ratings{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .bigring{display:flex;align-items:center;gap:10px;margin-right:6px}
+.bigring .ring{position:relative;left:auto;top:auto}
 .bigring .t{font-size:13px;line-height:1.15;color:var(--mut);font-weight:600}
 .rsrc{display:flex;flex-direction:column;padding:6px 12px;border-radius:9px;background:rgba(21,25,34,.85);border:1px solid var(--line);min-width:70px}
 .rsrc b{font-size:17px}
@@ -392,7 +393,8 @@ function extractProviders(wp) {
 }
 
 let PROV_P = null;
-const STORE_ONLY = /^(Google Play Movies|Amazon Video|Microsoft Store|YouTube|Apple TV Store)$/i;
+const STORE_ONLY = /^(Google Play Movies|Amazon Video|Microsoft Store|YouTube|Apple TV Store|Claro video|JustWatch TV.*|Sky Store|Vivo Play)$/i;
+const MAIN_PROV = ["Netflix", "Prime Video", "Disney+", "HBO Max", "Globoplay", "Apple TV", "Paramount+", "Mercado Play", "Claro tv+", "Crunchyroll"];
 function loadProviders() {
   if (!PROV_P) {
     PROV_P = Promise.all(["movie", "tv"].map((m) => tmdb(`/watch/providers/${m}`, { watch_region: "BR" })))
@@ -409,7 +411,7 @@ function loadProviders() {
           cur.prio = Math.min(cur.prio, prio);
           map.set(name, cur);
         }));
-        return [...map.values()].map((x) => ({ name: x.name, logo: x.logo, prio: x.prio, ids: [...x.ids] })).sort((a, b) => a.prio - b.prio);
+        return [...map.values()].map((x) => ({ name: x.name, logo: x.logo, prio: x.prio, ids: [...x.ids] })).sort((a, b) => { const ia = MAIN_PROV.indexOf(a.name), ib = MAIN_PROV.indexOf(b.name); return ((ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)) || a.prio - b.prio; });
       })
       .catch((e) => { PROV_P = null; throw e; });
   }
@@ -993,7 +995,7 @@ function ExploreView({ init }) {
         {PRESETS.filter((p) => !p.tvOnly || media === "tv").map((p) => (
           <button key={p.id} className={"chip" + (effPreset === p.id ? " on" : "")} style={{ "--cc": p.cc }} onClick={() => setPreset(p.id)}>{p.l}</button>
         ))}
-        {provs.slice(0, 8).map((p) => (
+        {provs.filter((p) => MAIN_PROV.includes(p.name)).map((p) => (
           <button key={p.name} className={"chip" + (prov.length === 1 && prov[0] === p.name ? " on" : "")} style={{ "--cc": "#01B4E4" }} onClick={() => setProv(prov.length === 1 && prov[0] === p.name ? [] : [p.name])}>
             {p.logo && <img src={IMG + "w92" + p.logo} alt="" />}{p.name}
           </button>
@@ -1074,6 +1076,7 @@ function DetailView({ t }) {
   const [trailer, setTrailer] = useState(false);
   const [trend, setTrend] = useState([]);
   const [more, setMore] = useState(false);
+  const [byAuthor, setByAuthor] = useState(null);
   const e = byKey.get(keyOf(t));
   const media = t.media;
 
@@ -1094,6 +1097,18 @@ function DetailView({ t }) {
           const upd = { providers: s.providers, providersLink: s.providersLink, providersAt: s.providersAt, keywords: s.keywords, runtime: s.runtime, seasons: s.seasons, episodes: s.episodes, poster: s.poster, backdrop: s.backdrop, genreNames: s.genreNames, genres: s.genres };
           if (o || !ent.ratings) { upd.ratings = s.ratings; upd.ratingsAt = s.ratingsAt; }
           fbDb.collection(COL).doc(keyOf(t)).update(upd).catch(() => {});
+        }
+        const author = media === "movie" ? (((det.credits && det.credits.crew) || []).find((c) => c.job === "Director")) : (det.created_by || [])[0];
+        if (author) {
+          tmdb(`/person/${author.id}/combined_credits`).then((cc) => {
+            if (!live) return;
+            const seen = new Set();
+            const arr = [...(cc.crew || []).filter((c) => ["Director", "Creator", "Executive Producer", "Writer", "Screenplay"].includes(c.job)), ...(cc.cast || [])]
+              .filter((c) => (c.media_type === "movie" || c.media_type === "tv") && !(c.media_type === media && c.id === det.id) && !seen.has(c.media_type + c.id) && seen.add(c.media_type + c.id))
+              .filter((c) => c.poster_path && (c.vote_count || 0) > 20)
+              .sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0)).slice(0, 20).map((c) => fromResult(c));
+            setByAuthor({ name: author.name, role: media === "movie" ? "direção" : "criação", items: arr });
+          }).catch(() => {});
         }
         const g = det.genres && det.genres[0];
         if (g) {
@@ -1273,7 +1288,7 @@ function DetailView({ t }) {
 
             <Row title="Recomendados" sub="quem viu este também viu" items={recs} />
             <Row title={`Em alta em ${(d.genres && d.genres[0] && d.genres[0].name) || "gênero parecido"}`} sub="em streaming no Brasil" items={trend} />
-            <Row title="Semelhantes" sub="mesmos temas e gêneros" items={sims} />
+            {byAuthor && <Row title={`Mais de ${byAuthor.name}`} sub={byAuthor.role} items={byAuthor.items} />}
 
             <div className="attrib">Dados: TMDB. Disponibilidade: JustWatch. Notas externas: OMDb. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</div>
           </>
