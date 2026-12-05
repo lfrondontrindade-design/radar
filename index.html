@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar</title>
+<meta name="theme-color" content="#0B0D12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0B0D12;--bg2:#10131A;--card:#151922;--card2:#1B202B;--line:#252C3A;--line2:#323A4B;
+  --txt:#E9ECF2;--mut:#8E97AB;--dim:#5C6477;
+  --acc:#01B4E4;--acc2:#90CEA1;--need:#1F6FFF;--okc:#21D07A;
+  --r:10px;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:"Source Sans 3",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;font-size:16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+img{display:block}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a3140;border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+
+/* header */
+.hdr{position:sticky;top:0;z-index:30;background:rgba(11,13,18,.88);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.hdr-in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:22px;padding:calc(var(--st) + 10px) 24px 10px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.03em;background:linear-gradient(90deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent;user-select:none}
+.nav{display:flex;gap:4px;flex:1}
+.nav button{padding:7px 14px;border-radius:999px;color:var(--mut);font-weight:600;font-size:15px}
+.nav button.on{color:var(--txt);background:var(--card2)}
+.nav .n{font-size:12px;opacity:.6;margin-left:5px}
+.ibtn{width:38px;height:38px;border-radius:999px;display:grid;place-items:center;color:var(--txt);background:var(--card);border:1px solid var(--line);flex:none}
+.ibtn.on{background:var(--acc);color:#04141b;border-color:var(--acc)}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;background:rgba(13,16,22,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(4px + var(--sb))}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--dim);padding:4px 0}
+.tabbar button.on{color:var(--acc)}
+
+.wrap{max-width:1440px;margin:0 auto;padding:20px 24px calc(60px + var(--sb))}
+.ptitle{font-size:26px;font-weight:700;margin:2px 0 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;letter-spacing:-.01em}
+.ptitle small{font-size:15px;color:var(--mut);font-weight:600}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{padding:5px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--acc);color:#04141b}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:7px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--cc,#E8A33A);color:var(--txt);font-size:14.5px;white-space:nowrap;transition:background .12s}
+.chip .n{font-size:12px;color:var(--mut)}
+.chip.on{background:#E9ECF2;color:#0B0D12;border-color:#E9ECF2}
+.chip.on .n{color:#3a4050}
+.chip img{width:18px;height:18px;border-radius:4px}
+.stylehint{color:var(--mut);font-size:14px;margin:-2px 0 14px}
+.stylehint b{color:var(--txt);font-weight:600}
+
+.layout{display:grid;grid-template-columns:268px minmax(0,1fr);gap:26px;align-items:start;margin-top:6px}
+.side{position:sticky;top:calc(var(--st) + 74px);display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 90px);overflow:auto;padding-bottom:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.panel>.ph{display:flex;align-items:center;justify-content:space-between;width:100%;padding:15px 16px;font-size:18px;font-weight:700;text-align:left}
+.phr{display:flex;align-items:center;gap:8px;color:var(--mut)}
+.pill{background:var(--card2);border:1px solid var(--line2);color:var(--txt);border-radius:999px;font-size:12.5px;font-weight:700;padding:1px 9px}
+.pb{border-top:1px solid var(--line);padding:14px 16px}
+.lbl{font-size:14.5px;color:var(--mut);margin:0 0 9px;font-weight:600}
+.sect+.sect{border-top:1px solid var(--line);margin-top:15px;padding-top:15px}
+.radio{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:16px;width:100%;text-align:left}
+.radio i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);flex:none}
+.radio.on i{border:5px solid var(--acc)}
+.check{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:15.5px;width:100%;text-align:left}
+.check i{width:18px;height:18px;border-radius:4px;border:2px solid var(--line2);flex:none;display:grid;place-items:center}
+.check.on i{background:var(--acc);border-color:var(--acc);color:#04141b}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{padding:5px 12px;border-radius:999px;border:1px solid var(--line2);font-size:14px;color:var(--txt)}
+.tag.on{background:var(--acc);border-color:var(--acc);color:#04141b;font-weight:600}
+.ptiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ptile{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--card2)}
+.ptile img{width:100%;height:100%;object-fit:cover}
+.ptile.on::after{content:"";position:absolute;inset:0;background:rgba(1,180,228,.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%2304141b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center no-repeat}
+.ptile .c{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:0 5px;z-index:1}
+.fbtn{display:none;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;background:var(--card);border:1px solid var(--line);font-weight:600;margin-bottom:14px}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,border-color .15s;min-width:0}
+.card:hover{border-color:var(--line2)}
+.card:active{transform:scale(.98)}
+.poster{position:relative;aspect-ratio:2/3;border-radius:var(--r) var(--r) 0 0;overflow:hidden;background:var(--card2)}
+.poster img{width:100%;height:100%;object-fit:cover}
+.noimg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;color:var(--dim);font-weight:700;font-size:14px}
+.dots{position:absolute;top:8px;right:8px;width:27px;height:27px;border-radius:50%;background:rgba(220,226,236,.6);color:#0B0D12;display:grid;place-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2}
+.badge{position:absolute;top:0;left:0;padding:3px 9px 3px 8px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#fff;background:var(--need);border-radius:var(--r) 0 8px 0;text-transform:uppercase;z-index:2}
+.badge.q{background:rgba(16,19,26,.86);color:#D7DCE6;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.badge.ok{background:#0E7A4A}
+.cbody{position:relative;padding:25px 12px 13px;display:flex;flex-direction:column;flex:1}
+.ring{position:absolute;left:10px;top:-20px;display:grid;place-items:center}
+.ring span{position:absolute;font-size:12.5px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.ctitle{font-weight:700;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.csub{color:var(--mut);font-size:14.5px;margin-top:3px}
+.cextra{color:var(--dim);font-size:13px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.plogos{display:flex;gap:4px;margin-top:auto;padding-top:9px;flex-wrap:wrap}
+.plogos img{width:22px;height:22px;border-radius:6px}
+.more{display:block;margin:28px auto 0;padding:12px 28px;border-radius:9px;background:var(--acc);color:#04141b;font-weight:700;font-size:16px}
+.empty{padding:60px 20px;text-align:center;color:var(--mut)}
+.empty h3{color:var(--txt);font-size:20px;margin:0 0 8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:9px;background:var(--card2);border:1px solid var(--line2);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#04141b}
+.btn.danger{color:#ff7a8a}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--acc);animation:sp .8s linear infinite;margin:40px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;animation:fd .15s}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:540px;max-height:88vh;overflow:auto;padding:8px 16px calc(16px + var(--sb));animation:up .2s ease-out}
+.sheet.tall{display:flex;flex-direction:column;gap:12px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 10px;flex:none}
+.shead{display:flex;gap:12px;align-items:center;padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.shead img{width:46px;height:69px;border-radius:6px;object-fit:cover}
+.shead b{font-size:17px;display:block}
+.shead span{color:var(--mut);font-size:14px}
+.sopt{display:flex;align-items:center;gap:12px;width:100%;padding:13px 4px;font-size:17px;font-weight:600;border-bottom:1px solid var(--line);text-align:left}
+.sopt:last-child{border-bottom:0}
+.sopt.danger{color:#ff7a8a}
+.sopt.mut{color:var(--mut);justify-content:center}
+@keyframes fd{from{opacity:0}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@keyframes sl{from{transform:translateX(30px);opacity:.3}}
+
+.page{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;animation:sl .2s ease-out;overscroll-behavior:contain}
+.topbtns{position:fixed;top:calc(var(--st) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;z-index:5;pointer-events:none}
+.topbtns button{pointer-events:auto;width:40px;height:40px;border-radius:50%;background:rgba(11,13,18,.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center}
+
+/* detail */
+.hero{position:relative;overflow:hidden}
+.hero .bd{position:absolute;inset:0;background-size:cover;background-position:center 20%;opacity:.5}
+.hero .gr{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,13,18,.97) 0%,rgba(11,13,18,.78) 42%,rgba(11,13,18,.35) 100%),linear-gradient(0deg,var(--bg) 0%,rgba(11,13,18,0) 45%)}
+.hero .in{position:relative;display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;padding:calc(var(--st) + 70px) 32px 26px;max-width:1300px;margin:0 auto;align-items:end}
+.hero .pst{border-radius:12px;overflow:hidden;aspect-ratio:2/3;box-shadow:0 22px 50px rgba(0,0,0,.6);background:var(--card2)}
+.hero .pst img{width:100%;height:100%;object-fit:cover}
+.htitle{font-size:38px;font-weight:800;line-height:1.08;margin:0;letter-spacing:-.02em}
+.htitle span{font-weight:400;color:var(--mut)}
+.horig{color:var(--mut);font-size:15px;margin-top:4px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:12px;color:#CBD1DD;font-size:15.5px}
+.meta .dot{width:4px;height:4px;border-radius:50%;background:var(--dim)}
+.cert{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 5px;border-radius:5px;font-weight:800;font-size:13px;color:#fff}
+.tagline{font-style:italic;color:#AEB6C6;margin-top:12px;font-size:16.5px}
+.ratings{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.bigring{display:flex;align-items:center;gap:10px;margin-right:6px}
+.bigring .t{font-size:13px;line-height:1.15;color:var(--mut);font-weight:600}
+.rsrc{display:flex;flex-direction:column;padding:6px 12px;border-radius:9px;background:rgba(21,25,34,.85);border:1px solid var(--line);min-width:70px}
+.rsrc b{font-size:17px}
+.rsrc span{font-size:12px;color:var(--mut);font-weight:600;letter-spacing:.02em}
+.dbody{max-width:1300px;margin:0 auto;padding:6px 32px 50px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 22px}
+.act{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;background:var(--card);border:1px solid var(--line2);font-weight:700;font-size:15.5px}
+.act.on{background:var(--acc);border-color:var(--acc);color:#04141b}
+.act.on.need{background:var(--need);border-color:var(--need);color:#fff}
+.act.on.done{background:#0E7A4A;border-color:#0E7A4A;color:#fff}
+.act.rm{color:var(--mut);border-color:transparent;background:none;font-weight:600}
+.sec{margin:0 0 30px}
+.sec h3{font-size:21px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
+.sec h3 small{font-size:13.5px;color:var(--mut);font-weight:600}
+.provs{display:flex;flex-wrap:wrap;gap:10px}
+.prov{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 7px;border-radius:11px;background:var(--card);border:1px solid var(--line)}
+.prov img{width:38px;height:38px;border-radius:8px}
+.prov b{font-size:15.5px}
+.prov span{display:block;font-size:12.5px;color:var(--mut)}
+.note{color:var(--mut);font-size:14px}
+.overview{font-size:17px;line-height:1.55;color:#D5DAE4;max-width:900px;margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px 24px}
+.facts div b{display:block;font-size:15.5px;font-weight:700}
+.facts div span{font-size:15px;color:#BFC6D3}
+.hscroll{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.hscroll>*{scroll-snap-align:start;flex:none}
+.cast{width:132px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;text-align:left;cursor:pointer}
+.cast .ph{aspect-ratio:2/2.5;background:var(--card2);overflow:hidden}
+.cast .ph img{width:100%;height:100%;object-fit:cover}
+.cast div.t{padding:8px 9px 10px}
+.cast b{font-size:14.5px;display:block;line-height:1.2}
+.cast span{font-size:13px;color:var(--mut);display:block;line-height:1.25;margin-top:2px}
+.mini{width:150px}
+.mini .poster{border-radius:var(--r)}
+.mini .mt{font-size:14.5px;font-weight:700;margin-top:7px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini .ms{font-size:13px;color:var(--mut)}
+.trailer{position:relative;aspect-ratio:16/9;max-width:900px;border-radius:12px;overflow:hidden;background:#000}
+.trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.season{width:140px}
+.season .poster{border-radius:var(--r)}
+.attrib{color:var(--dim);font-size:12.5px;line-height:1.5;border-top:1px solid var(--line);padding-top:16px;margin-top:10px;display:flex;gap:12px;align-items:center}
+.attrib img{height:12px}
+
+/* person */
+.phero{display:grid;grid-template-columns:220px minmax(0,1fr);gap:30px;max-width:1300px;margin:0 auto;padding:calc(var(--st) + 70px) 32px 20px}
+.phero .ph{aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:var(--card2)}
+.phero .ph img{width:100%;height:100%;object-fit:cover}
+.bio{font-size:16px;line-height:1.55;color:#CDD3DE;white-space:pre-line}
+.bio.cut{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+
+/* search */
+.sbox{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:0 14px;margin-bottom:22px}
+.sbox input{flex:1;background:none;border:0;outline:0;padding:14px 0;font-size:18px}
+.people{display:flex;gap:16px;overflow-x:auto;padding-bottom:10px;margin-bottom:22px}
+.person{width:96px;flex:none;text-align:center;cursor:pointer}
+.person .av{width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--card2);margin-bottom:7px}
+.person .av img{width:100%;height:100%;object-fit:cover}
+.person b{font-size:14px;display:block;line-height:1.2}
+.person span{font-size:12.5px;color:var(--mut)}
+.h2{font-size:19px;font-weight:700;margin:0 0 12px}
+
+/* settings / gate */
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:640px;margin:0 0 16px}
+.box h3{margin:0 0 6px;font-size:19px}
+.box p{color:var(--mut);margin:0 0 12px;font-size:15px;line-height:1.5}
+.field{display:flex;gap:8px;flex-wrap:wrap}
+.field input{flex:1;min-width:200px;background:var(--bg2);border:1px solid var(--line2);border-radius:9px;padding:10px 12px;outline:0;font-size:15px}
+.field input:focus{border-color:var(--acc)}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+.gate .box{max-width:400px;width:100%;text-align:center}
+.okmsg{color:var(--okc);font-size:14px;margin-top:8px}
+.errmsg{color:#ff7a8a;font-size:14px;margin-top:8px}
+code{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:12.5px;overflow:auto;text-align:left}
+
+.toast{position:fixed;left:50%;bottom:calc(86px + var(--sb));transform:translateX(-50%);z-index:120;background:#E9ECF2;color:#0B0D12;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:up .2s;font-size:15px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+
+@media (min-width:760px){.ov{align-items:center}.sheet{border-radius:16px}.only-m{display:none!important}}
+@media (max-width:759px){
+  .nav,.only-d{display:none!important}
+  .tabbar{display:flex}
+  .hdr-in{padding:calc(var(--st) + 8px) 16px 8px;gap:10px}
+  .hdr-in .sp{flex:1}
+  .wrap{padding:14px 14px calc(96px + var(--sb))}
+  .ptitle{font-size:22px;margin-bottom:12px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px 10px;padding:0 14px 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .layout{display:block}
+  .side{display:none}
+  .fbtn{display:inline-flex}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 10px}
+  .cbody{padding:22px 8px 10px}
+  .ring{left:6px;top:-18px}
+  .ctitle{font-size:13.5px}
+  .csub{font-size:12.5px}
+  .cextra{font-size:12px}
+  .plogos img{width:17px;height:17px;border-radius:4px}
+  .dots{width:24px;height:24px;top:5px;right:5px}
+  .badge{font-size:9.5px;padding:2px 6px}
+  .hero .in{grid-template-columns:112px minmax(0,1fr);gap:16px;padding:calc(var(--st) + 60px) 16px 16px}
+  .htitle{font-size:24px}
+  .meta{font-size:13.5px;gap:4px 8px}
+  .tagline{font-size:14.5px}
+  .dbody{padding:4px 16px 40px}
+  .act{padding:10px 14px;font-size:14.5px}
+  .overview{font-size:16px}
+  .facts{grid-template-columns:1fr 1fr;gap:14px}
+  .mini{width:116px}.season{width:116px}.cast{width:112px}
+  .phero{grid-template-columns:120px minmax(0,1fr);gap:16px;padding:calc(var(--st) + 60px) 16px 16px}
+  .phero h1{font-size:24px!important}
+  .ptiles{grid-template-columns:repeat(5,1fr)}
+  .toast{bottom:calc(84px + var(--sb))}
+}
+</style>
+</head>
+<body>
+<div id="root">
+  <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B0D12">
+    <p style="font-family:system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:-.03em;background:linear-gradient(90deg,#90CEA1,#01B4E4);-webkit-background-clip:text;background-clip:text;color:transparent">radar</p>
+  </div>
+</div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef, useContext, createContext } = React;
+
+/* =================================================================
+   1. FIREBASE — mesmo projeto do Cofre, coleções próprias
+================================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyDWeO83v5jQUZYX897CDN3ZdebMDKQmK_E",
+  authDomain: "cofre-luis.firebaseapp.com",
+  projectId: "cofre-luis",
+  storageBucket: "cofre-luis.firebasestorage.app",
+  messagingSenderId: "2010607673",
+  appId: "1:2010607673:web:da96a13a5b03a52b8d5de8"
+};
+firebase.initializeApp(firebaseConfig);
+const fbAuth = firebase.auth();
+const fbDb = firebase.firestore();
+try { fbDb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+const COL = "radar_titulos";
+const CFG = "radar_config/main";
+
+/* =================================================================
+   2. TMDB + OMDb
+================================================================= */
+const IMG = "https://image.tmdb.org/t/p/";
+let TMDB_KEY = "";
+let OMDB_KEY = "";
+const memCache = new Map();
+
+async function tmdb(path, params = {}, opts = {}) {
+  if (!TMDB_KEY) throw new Error("Chave do TMDB não configurada");
+  const q = new URLSearchParams({ language: "pt-BR", ...params });
+  const bearer = TMDB_KEY.length > 60;
+  if (!bearer) q.set("api_key", TMDB_KEY);
+  const url = `https://api.themoviedb.org/3${path}?${q}`;
+  if (opts.cache !== false && memCache.has(url)) return memCache.get(url);
+  const p = fetch(url, bearer ? { headers: { Authorization: `Bearer ${TMDB_KEY}`, accept: "application/json" } } : undefined)
+    .then(async (r) => {
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.status_message || `TMDB respondeu ${r.status}`);
+      }
+      return r.json();
+    });
+  memCache.set(url, p);
+  p.catch(() => memCache.delete(url));
+  return p;
+}
+
+async function omdb(imdbId) {
+  if (!OMDB_KEY || !imdbId) return null;
+  try {
+    const r = await fetch(`https://www.omdbapi.com/?i=${imdbId}&apikey=${OMDB_KEY}`);
+    const j = await r.json();
+    return j.Response === "False" ? null : j;
+  } catch (e) { return null; }
+}
+
+/* Notas: IMDb, Rotten Tomatoes, Metacritic (via OMDb) + TMDB → média em escala 0–10 */
+function parseRatings(tmdbAvg, tmdbCount, om) {
+  const out = { tmdb: null, imdb: null, rt: null, mc: null, avg: null, n: 0 };
+  if (tmdbAvg && tmdbCount >= 20) out.tmdb = Math.round(tmdbAvg * 10) / 10;
+  if (om) {
+    if (om.imdbRating && om.imdbRating !== "N/A") out.imdb = parseFloat(om.imdbRating);
+    (om.Ratings || []).forEach((r) => {
+      if (r.Source === "Rotten Tomatoes") out.rt = parseInt(r.Value, 10);
+      if (r.Source === "Metacritic") out.mc = parseInt(r.Value, 10);
+    });
+    if (out.mc == null && om.Metascore && om.Metascore !== "N/A") out.mc = parseInt(om.Metascore, 10);
+  }
+  const v = [];
+  if (out.imdb != null && !isNaN(out.imdb)) v.push(out.imdb);
+  if (out.rt != null && !isNaN(out.rt)) v.push(out.rt / 10);
+  if (out.mc != null && !isNaN(out.mc)) v.push(out.mc / 10);
+  if (out.tmdb != null) v.push(out.tmdb);
+  out.n = v.length;
+  out.avg = v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
+  return out;
+}
+
+/* Plataformas: agrupa variações ("com anúncios", "Amazon Channel"...) num nome só */
+function isVariant(n) { return /with ads|channel/i.test(n); }
+function canonProvider(name) {
+  let n = name
+    .replace(/\s+(Standard|Basic|Premium)?\s*with Ads$/i, "")
+    .replace(/\s+(Amazon|Apple TV|Roku Premium|Roku)\s+Channels?$/i, "")
+    .replace(/\s+Channels?$/i, "")
+    .trim();
+  const map = {
+    "Paramount Plus": "Paramount+", "Paramount+ Premium": "Paramount+", "Paramount Plus Premium": "Paramount+",
+    "Disney Plus": "Disney+", "Max": "HBO Max", "Apple TV Plus": "Apple TV", "Apple TV+": "Apple TV",
+    "Amazon Prime Video": "Prime Video", "Netflix Kids": "Netflix", "Globoplay Premium": "Globoplay",
+  };
+  return map[n] || n;
+}
+function extractProviders(wp) {
+  const br = wp && wp.results && wp.results.BR;
+  if (!br) return { list: [], link: null };
+  const seen = new Map();
+  (br.flatrate || [])
+    .slice()
+    .sort((a, b) => (isVariant(a.provider_name) - isVariant(b.provider_name)) || (a.display_priority - b.display_priority))
+    .forEach((p) => {
+      const name = canonProvider(p.provider_name);
+      if (!seen.has(name)) seen.set(name, { name, logo: p.logo_path || null, id: p.provider_id });
+    });
+  return { list: [...seen.values()], link: br.link || null };
+}
+
+let PROV_P = null;
+const STORE_ONLY = /^(Google Play Movies|Amazon Video|Microsoft Store|YouTube|Apple TV Store)$/i;
+function loadProviders() {
+  if (!PROV_P) {
+    PROV_P = Promise.all(["movie", "tv"].map((m) => tmdb(`/watch/providers/${m}`, { watch_region: "BR" })))
+      .then((rs) => {
+        const map = new Map();
+        rs.forEach((r) => (r.results || []).forEach((p) => {
+          if (STORE_ONLY.test(p.provider_name)) return;
+          const name = canonProvider(p.provider_name);
+          const prio = (p.display_priorities && p.display_priorities.BR != null) ? p.display_priorities.BR : (p.display_priority ?? 999);
+          const cur = map.get(name) || { name, ids: new Set(), prio: 9999, logo: null, logoVar: true };
+          cur.ids.add(p.provider_id);
+          const v = isVariant(p.provider_name);
+          if (!cur.logo || (cur.logoVar && !v)) { cur.logo = p.logo_path; cur.logoVar = v; }
+          cur.prio = Math.min(cur.prio, prio);
+          map.set(name, cur);
+        }));
+        return [...map.values()].map((x) => ({ name: x.name, logo: x.logo, prio: x.prio, ids: [...x.ids] })).sort((a, b) => a.prio - b.prio);
+      })
+      .catch((e) => { PROV_P = null; throw e; });
+  }
+  return PROV_P;
+}
+
+/* Palavras-chave → IDs do TMDB (cache local) */
+const KW_CACHE = (() => { try { return JSON.parse(localStorage.getItem("radar_kw") || "{}"); } catch (e) { return {}; } })();
+async function resolveKeywords(names) {
+  const out = [];
+  await Promise.all(names.map(async (n) => {
+    if (KW_CACHE[n] === undefined) {
+      try {
+        const r = await tmdb("/search/keyword", { query: n });
+        const hit = (r.results || []).find((k) => k.name.toLowerCase() === n);
+        KW_CACHE[n] = hit ? hit.id : null;
+      } catch (e) { return; }
+    }
+    if (KW_CACHE[n]) out.push(KW_CACHE[n]);
+  }));
+  try { localStorage.setItem("radar_kw", JSON.stringify(KW_CACHE)); } catch (e) {}
+  return out;
+}
+
+async function fetchDetail(media, id) {
+  const append = media === "movie"
+    ? "credits,videos,release_dates,watch/providers,keywords,recommendations,similar,external_ids"
+    : "aggregate_credits,credits,videos,content_ratings,watch/providers,keywords,recommendations,similar,external_ids";
+  const d = await tmdb(`/${media}/${id}`, { append_to_response: append, include_video_language: "pt,en,null" });
+  if (!d.overview) {
+    try { const en = await tmdb(`/${media}/${id}`, { language: "en-US" }); d._overviewEn = en.overview || ""; } catch (e) {}
+  }
+  return d;
+}
+
+function summarize(d, media, om) {
+  const isM = media === "movie";
+  const kws = ((d.keywords && (d.keywords.keywords || d.keywords.results)) || []).map((k) => k.name.toLowerCase());
+  const prov = extractProviders(d["watch/providers"]);
+  const date = (isM ? d.release_date : d.first_air_date) || null;
+  const epRun = (d.episode_run_time && d.episode_run_time[0]) || (d.last_episode_to_air && d.last_episode_to_air.runtime) || null;
+  return {
+    media, tmdbId: d.id,
+    title: (isM ? d.title : d.name) || "",
+    originalTitle: (isM ? d.original_title : d.original_name) || "",
+    date, year: date ? +date.slice(0, 4) : null,
+    poster: d.poster_path || null, backdrop: d.backdrop_path || null,
+    genres: (d.genres || []).map((g) => g.id),
+    genreNames: (d.genres || []).map((g) => g.name),
+    runtime: isM ? (d.runtime || null) : epRun,
+    seasons: isM ? null : (d.number_of_seasons || null),
+    episodes: isM ? null : (d.number_of_episodes || null),
+    countries: isM ? (d.production_countries || []).map((c) => c.iso_3166_1) : (d.origin_country || []),
+    keywords: kws.slice(0, 40),
+    providers: prov.list, providersLink: prov.link, providersAt: Date.now(),
+    imdbId: (d.external_ids && d.external_ids.imdb_id) || d.imdb_id || null,
+    ratings: parseRatings(d.vote_average, d.vote_count, om), ratingsAt: Date.now(),
+    popularity: d.popularity || 0,
+  };
+}
+
+/* =================================================================
+   3. ESTILOS — categorias com referência concreta, não só "gênero"
+   kw = palavras-chave do TMDB (inglês); g = gêneros do TMDB por tipo
+================================================================= */
+const STYLES = [
+  { id: "psico", nome: "Suspense psicológico", ex: "Garota Exemplar, Ilha do Medo, Você", cc: "#8B5CF6",
+    kw: ["psychological thriller", "unreliable narrator", "paranoia", "gaslighting", "mind game", "obsession", "psychological drama"], g: { movie: [53, 9648], tv: [9648, 18, 80] } },
+  { id: "twist", nome: "Thriller de reviravolta", ex: "Os Suspeitos, Fragmentado, O Sexto Sentido", cc: "#A855F7",
+    kw: ["plot twist", "twist ending", "surprise ending", "nonlinear timeline"], g: { movie: [53, 9648], tv: [9648] } },
+  { id: "policial", nome: "Investigação policial sombria", ex: "Seven, True Detective, Mindhunter", cc: "#64748B",
+    kw: ["serial killer", "detective", "murder investigation", "police detective", "neo-noir", "fbi", "homicide detective", "police procedural", "investigation"], g: { movie: [80, 53], tv: [80, 9648] } },
+  { id: "mafia", nome: "Máfia e crime organizado", ex: "O Poderoso Chefão, Peaky Blinders, Tulsa King", cc: "#B91C1C",
+    kw: ["mafia", "organized crime", "gangster", "mobster", "drug cartel", "crime family", "drug lord", "drug trafficking", "mob boss"], g: { movie: [80], tv: [80] } },
+  { id: "golpe", nome: "Golpes e assaltos", ex: "Onze Homens e um Segredo, La Casa de Papel, Lupin", cc: "#EAB308",
+    kw: ["heist", "bank robbery", "con artist", "robbery", "con man", "swindle", "master thief", "thief"], g: { movie: [80, 53], tv: [80] } },
+  { id: "faroeste", nome: "Faroeste moderno e rancho", ex: "Yellowstone, Onde os Fracos Não Têm Vez, A Qualquer Custo", cc: "#C2410C",
+    kw: ["neo-western", "ranch", "cowboy", "rancher", "western", "montana", "oil field"], g: { movie: [37], tv: [37] } },
+  { id: "poder", nome: "Jogos de poder e famílias ricas", ex: "Succession, Billions, Landman", cc: "#0EA5E9",
+    kw: ["power struggle", "dysfunctional family", "wealth", "rich family", "inheritance", "billionaire", "family business", "media mogul", "corporate greed"], g: { movie: [18], tv: [18] } },
+  { id: "espiao", nome: "Espionagem e operações secretas", ex: "Lioness, Slow Horses, O Agente Noturno", cc: "#14B8A6",
+    kw: ["espionage", "spy", "cia", "secret agent", "covert operation", "undercover", "mi6", "intelligence agency", "double agent", "undercover agent"], g: { movie: [28, 53], tv: [10759, 10768] } },
+  { id: "militar", nome: "Ação militar e guerra", ex: "Sicario, 1917, Band of Brothers", cc: "#65A30D",
+    kw: ["special forces", "military", "soldier", "navy seal", "black ops", "marine corps", "world war ii", "mercenary", "sniper", "war"], g: { movie: [10752, 28], tv: [10768, 10759] } },
+  { id: "sobrev", nome: "Sobrevivência e mistério em grupo", ex: "Yellowjackets, Lost, Silo", cc: "#16A34A",
+    kw: ["survival", "plane crash", "stranded", "wilderness", "isolation", "survivor", "island"], g: { movie: [12, 53], tv: [9648, 10759] } },
+  { id: "scifi", nome: "Ficção científica cerebral", ex: "A Chegada, Interestelar, Ruptura", cc: "#2563EB",
+    kw: ["time travel", "artificial intelligence (a.i.)", "simulation", "parallel world", "alternate reality", "consciousness", "time loop", "alien contact", "space travel"], g: { movie: [878], tv: [10765] } },
+  { id: "distopia", nome: "Distopia e colapso", ex: "Black Mirror, Jogos Vorazes, The Last of Us", cc: "#DC2626",
+    kw: ["dystopia", "post-apocalyptic future", "totalitarian regime", "pandemic", "apocalypse", "zombie", "surveillance", "virus"], g: { movie: [878], tv: [10765] } },
+  { id: "terror", nome: "Terror atmosférico", ex: "Hereditário, A Bruxa, Corra!", cc: "#7F1D1D",
+    kw: ["supernatural horror", "folk horror", "haunting", "demonic possession", "cult", "haunted house", "witch", "slow burn", "psychological horror", "ghost"], g: { movie: [27], tv: [9648, 10765] } },
+  { id: "whodunit", nome: "Quem matou? (whodunit)", ex: "Entre Facas e Segredos, Only Murders in the Building", cc: "#D97706",
+    kw: ["whodunit", "murder mystery", "amateur detective", "locked room mystery", "detective story"], g: { movie: [9648], tv: [9648] } },
+  { id: "real", nome: "Baseado em fatos e true crime", ex: "O Irlandês, Dahmer, Narcos", cc: "#78716C",
+    kw: ["based on true story", "true crime", "biography", "based on real events", "based on real person", "historical figure"], g: { movie: [36, 18], tv: [18, 80] } },
+  { id: "dramedia", nome: "Dramédia e comédia ácida", ex: "The Bear, Ted Lasso, Fleabag", cc: "#F59E0B",
+    kw: ["dramedy", "dark comedy", "satire", "workplace comedy", "black comedy", "cringe comedy", "comedy-drama"], g: { movie: [35], tv: [35] } },
+  { id: "romance", nome: "Romance adulto", ex: "Normal People, Antes do Amanhecer, Vidas Passadas", cc: "#EC4899",
+    kw: ["romance", "love", "falling in love", "relationship", "first love", "love affair", "lovers"], g: { movie: [10749], tv: [18] } },
+  { id: "tribunal", nome: "Política e tribunal", ex: "House of Cards, Anatomia de uma Queda, O Poder e a Lei", cc: "#475569",
+    kw: ["politics", "president", "lawyer", "courtroom", "court case", "political thriller", "corruption", "trial", "election", "legal drama"], g: { movie: [18, 80], tv: [10768, 18] } },
+  { id: "epico", nome: "Épico histórico", ex: "Gladiador, Xógum, The Crown", cc: "#A16207",
+    kw: ["ancient rome", "epic", "historical drama", "middle ages", "period drama", "feudal japan", "royalty", "samurai", "empire"], g: { movie: [36], tv: [10768, 18] } },
+  { id: "doc", nome: "Documentário investigativo", ex: "Making a Murderer, O Dilema das Redes", cc: "#0D9488",
+    kw: ["investigative journalism", "true crime", "docuseries", "investigation"], g: { movie: [99], tv: [99] } },
+  { id: "anim", nome: "Animação adulta", ex: "Arcane, BoJack Horseman, Pantheon", cc: "#DB2777",
+    kw: ["adult animation", "anime", "based on video game"], g: { movie: [16], tv: [16] } },
+];
+function matchStyle(e, st) {
+  const kws = e.keywords || [];
+  if (kws.length) return st.kw.some((k) => kws.includes(k));
+  const gs = e.genres || [];
+  return (st.g[e.media] || []).some((g) => gs.includes(g));
+}
+
+/* =================================================================
+   4. FORMATAÇÃO
+================================================================= */
+const MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+function fmtDate(d) { if (!d) return ""; const [y, m, dd] = d.split("-"); if (!m) return y; return `${+dd} de ${MESES[+m - 1]} de ${y}`; }
+function fmtRun(m) { if (!m) return ""; const h = Math.floor(m / 60), mm = m % 60; return h ? `${h}h${mm ? ` ${String(mm).padStart(2, "0")}min` : ""}` : `${mm}min`; }
+const REGION = (() => { try { return new Intl.DisplayNames(["pt-BR"], { type: "region" }); } catch (e) { return null; } })();
+const LANGN = (() => { try { return new Intl.DisplayNames(["pt-BR"], { type: "language" }); } catch (e) { return null; } })();
+function countryName(c) { try { return REGION ? REGION.of(c) : c; } catch (e) { return c; } }
+function langName(c) { try { const s = LANGN ? LANGN.of(c) : c; return s.charAt(0).toUpperCase() + s.slice(1); } catch (e) { return c; } }
+function money(v) { return v ? "US$ " + (v >= 1e6 ? (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi" : v.toLocaleString("pt-BR")) : null; }
+const keyOf = (t) => `${t.media}-${t.tmdbId}`;
+const STATUS_PT = { "Returning Series": "Em exibição", "Ended": "Encerrada", "Canceled": "Cancelada", "In Production": "Em produção", "Planned": "Planejada", "Pilot": "Piloto", "Released": "Lançado", "Post Production": "Pós-produção", "Rumored": "Rumor", "In production": "Em produção" };
+const CERT_BG = { L: "#0C9447", "10": "#0F7DC2", "12": "#E5B30B", "14": "#E67824", "16": "#D62828", "18": "#111111", AL: "#0C9447" };
+const STATUS_LABEL = { preciso: "Preciso assistir", quero: "Quero assistir", assistido: "Assistido" };
+
+function fromResult(r, mediaHint) {
+  const media = r.media_type || mediaHint;
+  const date = r.release_date || r.first_air_date || null;
+  return { media, tmdbId: r.id, title: r.title || r.name || "", poster: r.poster_path || null, date, year: date ? +date.slice(0, 4) : null, rating: r.vote_count >= 15 ? r.vote_average : null };
+}
+function fromEntry(e) {
+  return { media: e.media, tmdbId: e.tmdbId, title: e.title, poster: e.poster, date: e.date, year: e.year, rating: e.ratings ? e.ratings.avg : null, providers: e.providers };
+}
+function usePersist(k, init) {
+  const [v, setV] = useState(() => { try { const s = localStorage.getItem(k); return s != null ? JSON.parse(s) : init; } catch (e) { return init; } });
+  useEffect(() => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, [k, v]);
+  return [v, setV];
+}
+
+/* =================================================================
+   5. COMPONENTES BÁSICOS
+================================================================= */
+const Ctx = createContext(null);
+
+function Icon({ n, s = 20, w = 2 }) {
+  const P = {
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+    gear: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
+    list: <><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" strokeWidth="3" /></>,
+    compass: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>,
+    check: <path d="M20 6 9 17l-5-5" />,
+    back: <path d="m15 18-6-6 6-6" />,
+    close: <path d="M18 6 6 18M6 6l12 12" />,
+    play: <path d="M7 4v16l13-8z" fill="currentColor" />,
+    plus: <path d="M12 5v14M5 12h14" />,
+    filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+    down: <path d="m6 9 6 6 6-6" />,
+    right: <path d="m9 18 6-6-6-6" />,
+    bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+    trash: <><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+    info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5h.01" /></>,
+    ext: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+    dots: <><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" /></>,
+    refresh: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
+  };
+  return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">{P[n]}</svg>;
+}
+
+function Ring({ v, size = 40 }) {
+  if (v == null || isNaN(v)) return null;
+  const pct = Math.max(0, Math.min(100, v * 10));
+  const c = pct >= 70 ? "#21D07A" : pct >= 50 ? "#D2D531" : "#DB2360";
+  const r = size / 2 - 4.5, L = 2 * Math.PI * r, h = size / 2;
+  return (
+    <div className="ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size}>
+        <circle cx={h} cy={h} r={h - 0.5} fill="#081C22" />
+        <circle cx={h} cy={h} r={r} fill="none" stroke={c} strokeOpacity=".25" strokeWidth="3" />
+        <circle cx={h} cy={h} r={r} fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(L * pct) / 100} ${L}`} transform={`rotate(-90 ${h} ${h})`} />
+      </svg>
+      <span style={size > 44 ? { fontSize: 17 } : null}>{v.toFixed(1)}</span>
+    </div>
+  );
+}
+
+function StatusBadge({ e }) {
+  if (!e) return null;
+  if (e.status === "preciso") return <span className="badge">Preciso</span>;
+  if (e.status === "quero") return <span className="badge q">Na lista</span>;
+  if (e.status === "assistido") return <span className="badge ok">Assistido</span>;
+  return null;
+}
+
+function Card({ t, extra, showProv }) {
+  const { byKey, openTitle, openMenu } = useContext(Ctx);
+  const e = byKey.get(keyOf(t));
+  return (
+    <div className="card" onClick={() => openTitle(t)}>
+      <div className="poster">
+        {t.poster ? <img loading="lazy" src={IMG + "w342" + t.poster} alt="" /> : <div className="noimg">{t.title}</div>}
+        <StatusBadge e={e} />
+        <button className="dots" aria-label="Opções" onClick={(ev) => { ev.stopPropagation(); openMenu(t); }}><Icon n="dots" s={15} /></button>
+      </div>
+      <div className="cbody">
+        <Ring v={t.rating} />
+        <div className="ctitle">{t.title}</div>
+        <div className="csub">{fmtDate(t.date) || "Sem data"}{t.media === "tv" ? " · Série" : ""}</div>
+        {extra && <div className="cextra">{extra}</div>}
+        {showProv && t.providers && t.providers.length > 0 && (
+          <div className="plogos">{t.providers.slice(0, 6).map((p) => p.logo && <img key={p.name} src={IMG + "w92" + p.logo} title={p.name} alt={p.name} />)}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Mini({ t }) {
+  const { byKey, openTitle, openMenu } = useContext(Ctx);
+  const e = byKey.get(keyOf(t));
+  return (
+    <div className="mini" onClick={() => openTitle(t)} style={{ cursor: "pointer" }}>
+      <div className="poster">
+        {t.poster ? <img loading="lazy" src={IMG + "w342" + t.poster} alt="" /> : <div className="noimg">{t.title}</div>}
+        <StatusBadge e={e} />
+        <button className="dots" onClick={(ev) => { ev.stopPropagation(); openMenu(t); }}><Icon n="dots" s={14} /></button>
+      </div>
+      <div className="mt">{t.title}</div>
+      <div className="ms">{t.year || ""}{t.rating ? ` · ★ ${t.rating.toFixed(1)}` : ""}</div>
+    </div>
+  );
+}
+
+function Row({ title, sub, items }) {
+  if (!items || !items.length) return null;
+  return (
+    <section className="sec">
+      <h3>{title}{sub && <small>{sub}</small>}</h3>
+      <div className="hscroll">{items.map((t) => <Mini key={keyOf(t)} t={t} />)}</div>
+    </section>
+  );
+}
+
+function Overlay({ onClose, children }) {
+  return <div className="ov" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>{children}</div>;
+}
+
+function Panel({ title, count, defOpen, children }) {
+  const [o, setO] = useState(!!defOpen);
+  return (
+    <div className="panel">
+      <button className="ph" onClick={() => setO(!o)}>
+        <span>{title}</span>
+        <span className="phr">{count != null && count !== 0 && <span className="pill">{count}</span>}<Icon n={o ? "down" : "right"} s={18} /></span>
+      </button>
+      {o && <div className="pb">{children}</div>}
+    </div>
+  );
+}
+function Radio({ on, onClick, children }) { return <button className={"radio" + (on ? " on" : "")} onClick={onClick}><i />{children}</button>; }
+function Check({ on, onClick, children }) { return <button className={"check" + (on ? " on" : "")} onClick={onClick}><i>{on && <Icon n="check" s={12} w={3.5} />}</i>{children}</button>; }
+function Tag({ on, onClick, children }) { return <button className={"tag" + (on ? " on" : "")} onClick={onClick}>{children}</button>; }
+
+function ProviderTiles({ provs, sel, setSel, counts }) {
+  const toggle = (n) => setSel(sel.includes(n) ? sel.filter((x) => x !== n) : [...sel, n]);
+  return (
+    <div className="ptiles">
+      {provs.map((p) => (
+        <button key={p.name} className={"ptile" + (sel.includes(p.name) ? " on" : "")} title={p.name} onClick={() => toggle(p.name)}>
+          {p.logo ? <img src={IMG + "w92" + p.logo} alt={p.name} /> : <span style={{ fontSize: 10 }}>{p.name}</span>}
+          {counts && counts[p.name] != null && <span className="c">{counts[p.name]}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function WithFilters({ panels, active, children }) {
+  const [sheet, setSheet] = useState(false);
+  return (
+    <>
+      <button className="fbtn" onClick={() => setSheet(true)}><Icon n="filter" s={18} /> Ordenar e filtrar {active > 0 && <span className="pill">{active}</span>}</button>
+      <div className="layout">
+        <aside className="side">{panels}</aside>
+        <div>{children}</div>
+      </div>
+      {sheet && (
+        <Overlay onClose={() => setSheet(false)}>
+          <div className="sheet tall">
+            <div className="grab" />
+            {panels}
+            <button className="btn pri" style={{ justifyContent: "center", padding: 14 }} onClick={() => setSheet(false)}>Ver resultados</button>
+          </div>
+        </Overlay>
+      )}
+    </>
+  );
+}
+
+/* =================================================================
+   6. MINHA LISTA
+================================================================= */
+const DUR = [
+  { v: 0, l: "Qualquer duração" }, { v: 30, l: "Até 30 min" }, { v: 60, l: "Até 1h" },
+  { v: 100, l: "Até 1h40" }, { v: 120, l: "Até 2h" }, { v: 150, l: "Até 2h30" },
+];
+const SORTS_LIB = [
+  { v: "prio", l: "Prioridade (Preciso primeiro)" }, { v: "added", l: "Adicionados recentemente" },
+  { v: "rating", l: "Nota (média)" }, { v: "short", l: "Mais curtos primeiro" },
+  { v: "new", l: "Lançamento (novos primeiro)" }, { v: "az", l: "Título (A–Z)" },
+];
+
+function LibraryView() {
+  const { items, setTab } = useContext(Ctx);
+  const [st, setSt] = usePersist("rl_st", "todos");
+  const [media, setMedia] = usePersist("rl_media", "all");
+  const [sort, setSort] = usePersist("rl_sort", "prio");
+  const [prov, setProv] = usePersist("rl_prov", []);
+  const [onlyStream, setOnlyStream] = usePersist("rl_stream", false);
+  const [style, setStyle] = useState(null);
+  const [genres, setGenres] = useState([]);
+  const [dur, setDur] = useState(0);
+  const [minR, setMinR] = useState(0);
+
+  const active = useMemo(() => items.filter((i) => i.status !== "assistido"), [items]);
+  const nPreciso = active.filter((i) => i.status === "preciso").length;
+
+  const base = useMemo(() => active.filter((i) =>
+    (st === "todos" || i.status === st) && (media === "all" || i.media === media)
+  ), [active, st, media]);
+
+  const provCounts = useMemo(() => {
+    const c = {}; const logos = {};
+    base.forEach((i) => (i.providers || []).forEach((p) => { c[p.name] = (c[p.name] || 0) + 1; if (p.logo) logos[p.name] = p.logo; }));
+    const list = Object.keys(c).sort((a, b) => c[b] - c[a]).map((n) => ({ name: n, logo: logos[n] }));
+    return { c, list };
+  }, [base]);
+  const styleCounts = useMemo(() => STYLES.map((s) => ({ s, n: base.filter((i) => matchStyle(i, s)).length })).filter((x) => x.n > 0), [base]);
+  const allGenres = useMemo(() => [...new Set(base.flatMap((i) => i.genreNames || []))].sort(), [base]);
+
+  const list = useMemo(() => {
+    const stObj = style && STYLES.find((s) => s.id === style);
+    let r = base.filter((i) => {
+      if (prov.length && !(i.providers || []).some((p) => prov.includes(p.name))) return false;
+      if (onlyStream && !(i.providers || []).length) return false;
+      if (stObj && !matchStyle(i, stObj)) return false;
+      if (genres.length && !genres.every((g) => (i.genreNames || []).includes(g))) return false;
+      if (dur && !(i.runtime && i.runtime <= dur)) return false;
+      if (minR && !(i.ratings && i.ratings.avg >= minR)) return false;
+      return true;
+    });
+    const ts = (i) => i.statusAt || i.addedAt || 0;
+    const cmp = {
+      prio: (a, b) => (a.status === "preciso" ? 0 : 1) - (b.status === "preciso" ? 0 : 1) || ts(b) - ts(a),
+      added: (a, b) => (b.addedAt || 0) - (a.addedAt || 0),
+      rating: (a, b) => ((b.ratings && b.ratings.avg) || 0) - ((a.ratings && a.ratings.avg) || 0),
+      short: (a, b) => (a.runtime || 999) - (b.runtime || 999),
+      new: (a, b) => (b.date || "").localeCompare(a.date || ""),
+      az: (a, b) => a.title.localeCompare(b.title, "pt-BR"),
+    }[sort] || (() => 0);
+    return r.sort(cmp);
+  }, [base, prov, onlyStream, style, genres, dur, minR, sort]);
+
+  const nActive = (prov.length ? 1 : 0) + (onlyStream ? 1 : 0) + (genres.length ? 1 : 0) + (dur ? 1 : 0) + (minR ? 1 : 0) + (media !== "all" ? 1 : 0) + (sort !== "prio" ? 1 : 0);
+  const stObj = style && STYLES.find((s) => s.id === style);
+
+  const panels = (
+    <>
+      <Panel title="Ordenar" defOpen={false}>
+        <p className="lbl">Ordenar resultados por</p>
+        {SORTS_LIB.map((o) => <Radio key={o.v} on={sort === o.v} onClick={() => setSort(o.v)}>{o.l}</Radio>)}
+      </Panel>
+      <Panel title="Onde assistir" count={prov.length || provCounts.list.length} defOpen>
+        {provCounts.list.length === 0 ? <p className="note">Nenhum título da lista está em streaming por assinatura agora.</p> : (
+          <>
+            <p className="lbl">Toque nas plataformas que você vai abrir</p>
+            <ProviderTiles provs={provCounts.list} sel={prov} setSel={setProv} counts={provCounts.c} />
+            {prov.length > 0 && <button className="note" style={{ marginTop: 10, textDecoration: "underline" }} onClick={() => setProv([])}>Limpar plataformas</button>}
+          </>
+        )}
+        <div className="sect"><Check on={onlyStream} onClick={() => setOnlyStream(!onlyStream)}>Só o que está em algum streaming</Check></div>
+      </Panel>
+      <Panel title="Filtros" defOpen>
+        <div className="sect">
+          <p className="lbl">Mostre-me</p>
+          <Radio on={media === "all"} onClick={() => setMedia("all")}>Filmes e séries</Radio>
+          <Radio on={media === "movie"} onClick={() => setMedia("movie")}>Só filmes</Radio>
+          <Radio on={media === "tv"} onClick={() => setMedia("tv")}>Só séries</Radio>
+        </div>
+        <div className="sect">
+          <p className="lbl">Duração (filme ou episódio)</p>
+          <div className="tags">{DUR.map((d) => <Tag key={d.v} on={dur === d.v} onClick={() => setDur(d.v)}>{d.l}</Tag>)}</div>
+        </div>
+        <div className="sect">
+          <p className="lbl">Nota mínima (média)</p>
+          <div className="tags">{[0, 6, 7, 7.5, 8].map((v) => <Tag key={v} on={minR === v} onClick={() => setMinR(v)}>{v ? `${v}+` : "Qualquer"}</Tag>)}</div>
+        </div>
+        {allGenres.length > 0 && (
+          <div className="sect">
+            <p className="lbl">Gêneros</p>
+            <div className="tags">{allGenres.map((g) => <Tag key={g} on={genres.includes(g)} onClick={() => setGenres(genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g])}>{g}</Tag>)}</div>
+          </div>
+        )}
+      </Panel>
+    </>
+  );
+
+  if (!active.length) {
+    return (
+      <div className="wrap">
+        <div className="ptitle">Minha lista</div>
+        <div className="empty">
+          <h3>Sua lista está vazia</h3>
+          <p>Busque um título pelo nome ou explore o que está em alta nas plataformas do Brasil.</p>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 18, flexWrap: "wrap" }}>
+            <button className="btn pri" onClick={() => setTab("search")}><Icon n="search" s={18} /> Buscar título</button>
+            <button className="btn" onClick={() => setTab("explore")}><Icon n="compass" s={18} /> Explorar</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="wrap">
+      <div className="ptitle">Minha lista <small>{active.length} títulos · {nPreciso} preciso assistir</small></div>
+      <div className="chips">
+        {[["todos", "Tudo", active.length, "#E8A33A"], ["preciso", "Preciso assistir", nPreciso, "#1F6FFF"], ["quero", "Quero assistir", active.length - nPreciso, "#8E97AB"]].map(([v, l, n, c]) => (
+          <button key={v} className={"chip" + (st === v ? " on" : "")} style={{ "--cc": c }} onClick={() => setSt(v)}>{l} <span className="n">{n}</span></button>
+        ))}
+      </div>
+      {styleCounts.length > 0 && (
+        <div className="chips">
+          {styleCounts.map(({ s, n }) => (
+            <button key={s.id} className={"chip" + (style === s.id ? " on" : "")} style={{ "--cc": s.cc }} onClick={() => setStyle(style === s.id ? null : s.id)}>{s.nome} <span className="n">{n}</span></button>
+          ))}
+        </div>
+      )}
+      {stObj ? <p className="stylehint">Na linha de <b>{stObj.ex}</b></p> : <div style={{ height: 6 }} />}
+      <WithFilters panels={panels} active={nActive}>
+        {list.length === 0 ? (
+          <div className="empty"><h3>Nada com esses filtros</h3><p>Tire uma plataforma ou um filtro para ver mais.</p></div>
+        ) : (
+          <div className="grid">{list.map((i) => <Card key={keyOf(i)} t={fromEntry(i)} showProv extra={[i.runtime ? (i.media === "tv" ? `${fmtRun(i.runtime)}/ep` : fmtRun(i.runtime)) : null, (i.genreNames || [])[0]].filter(Boolean).join(" · ")} />)}</div>
+        )}
+      </WithFilters>
+    </div>
+  );
+}
+
+/* =================================================================
+   7. EXPLORAR — modelo TMDB (descobrir), restrito ao Brasil
+================================================================= */
+const PRESETS = [
+  { id: "trend", l: "Populares", cc: "#E8A33A" },
+  { id: "new", l: "Novidades no streaming", cc: "#E8A33A" },
+  { id: "year", l: `Lançamentos de ${new Date().getFullYear()}`, cc: "#E8A33A" },
+  { id: "top", l: "Mais bem avaliados", cc: "#E8A33A" },
+  { id: "gems", l: "Joias escondidas", cc: "#E8A33A" },
+  { id: "airing", l: "Com episódio novo", cc: "#D946EF", tvOnly: true },
+];
+function isoDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+
+async function discover({ media, preset, style, provIds, stream, sort, page }) {
+  const isM = media === "movie";
+  const dk = isM ? "primary_release_date" : "first_air_date";
+  const p = { page, include_adult: false, watch_region: "BR" };
+  if (stream || provIds.length) p.with_watch_monetization_types = "flatrate";
+  if (provIds.length) p.with_watch_providers = provIds.join("|");
+  let s = "popularity.desc";
+  if (preset === "new") { s = `${dk}.desc`; p[`${dk}.lte`] = isoDays(0); p["vote_count.gte"] = isM ? 10 : 5; }
+  if (preset === "year") { if (isM) p.primary_release_year = new Date().getFullYear(); else p.first_air_date_year = new Date().getFullYear(); }
+  if (preset === "top") { s = "vote_average.desc"; p["vote_count.gte"] = isM ? 1000 : 300; }
+  if (preset === "gems") { s = "vote_average.desc"; p["vote_average.gte"] = 7.2; p["vote_count.gte"] = isM ? 100 : 60; p["vote_count.lte"] = isM ? 1200 : 500; }
+  if (preset === "airing" && !isM) { p["air_date.gte"] = isoDays(-7); p["air_date.lte"] = isoDays(7); }
+  if (style) {
+    const st = STYLES.find((x) => x.id === style);
+    const ids = await resolveKeywords(st.kw);
+    if (ids.length) p.with_keywords = ids.join("|");
+    const g = st.g[media] || [];
+    if (g.length) p.with_genres = g.join("|");
+  }
+  if (sort === "rating") { s = "vote_average.desc"; if (!p["vote_count.gte"]) p["vote_count.gte"] = isM ? 300 : 100; }
+  if (sort === "recent") { s = `${dk}.desc`; p[`${dk}.lte`] = isoDays(0); if (!p["vote_count.gte"]) p["vote_count.gte"] = 5; }
+  if (sort === "pop") s = "popularity.desc";
+  p.sort_by = s;
+  return tmdb(`/discover/${media}`, p);
+}
+
+function ExploreView({ init }) {
+  const { byKey } = useContext(Ctx);
+  const [media, setMedia] = usePersist("rx_media", "movie");
+  const [preset, setPreset] = useState("trend");
+  const [style, setStyle] = useState(null);
+  const [prov, setProv] = usePersist("rx_prov", []);
+  const [stream, setStream] = usePersist("rx_stream", true);
+  const [sort, setSort] = useState("auto");
+  const [hideList, setHideList] = usePersist("rx_hide", false);
+  const [provs, setProvs] = useState([]);
+  const [res, setRes] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+  const reqId = useRef(0);
+
+  useEffect(() => { loadProviders().then(setProvs).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!init) return;
+    if (init.style !== undefined) setStyle(init.style);
+    if (init.media) setMedia(init.media);
+    if (init.preset) setPreset(init.preset);
+  }, [init && init.n]);
+
+  const provIds = useMemo(() => provs.filter((p) => prov.includes(p.name)).flatMap((p) => p.ids), [provs, prov]);
+  const effPreset = preset === "airing" && media === "movie" ? "trend" : preset;
+
+  async function load(pg) {
+    const id = ++reqId.current;
+    setLoading(true); setErr("");
+    try {
+      const r = await discover({ media, preset: effPreset, style, provIds, stream, sort, page: pg });
+      if (id !== reqId.current) return;
+      const mapped = (r.results || []).map((x) => fromResult(x, media));
+      setRes((old) => (pg === 1 ? mapped : [...old, ...mapped.filter((m) => !old.some((o) => o.tmdbId === m.tmdbId))]));
+      setTotal(r.total_pages || 1); setPage(pg);
+    } catch (e) { if (id === reqId.current) setErr(e.message); }
+    if (id === reqId.current) setLoading(false);
+  }
+  useEffect(() => { setRes([]); load(1); }, [media, effPreset, style, provIds.join(","), stream, sort]);
+
+  const shown = hideList ? res.filter((t) => !byKey.has(keyOf(t))) : res;
+  const stObj = style && STYLES.find((s) => s.id === style);
+  const title = `${media === "movie" ? "Filmes" : "Séries"} · ${(PRESETS.find((p) => p.id === effPreset) || PRESETS[0]).l}`;
+  const nActive = prov.length + (style ? 1 : 0) + (sort !== "auto" ? 1 : 0) + (!stream ? 1 : 0) + (hideList ? 1 : 0);
+
+  const panels = (
+    <>
+      <Panel title="Ordenar">
+        <p className="lbl">Ordenar resultados por</p>
+        {[["auto", "Padrão da seleção"], ["pop", "Popularidade"], ["rating", "Nota"], ["recent", "Mais recentes"]].map(([v, l]) => <Radio key={v} on={sort === v} onClick={() => setSort(v)}>{l}</Radio>)}
+      </Panel>
+      <Panel title="Onde assistir" count={prov.length || provs.length} defOpen>
+        <p className="lbl">Plataformas no Brasil (assinatura)</p>
+        <ProviderTiles provs={provs.slice(0, 32)} sel={prov} setSel={setProv} />
+        {prov.length > 0 && <button className="note" style={{ marginTop: 10, textDecoration: "underline" }} onClick={() => setProv([])}>Limpar plataformas</button>}
+        <div className="sect"><Check on={stream} onClick={() => setStream(!stream)}>Só o que está em streaming no Brasil</Check></div>
+      </Panel>
+      <Panel title="Filtros" defOpen>
+        <div className="sect">
+          <p className="lbl">Mostre-me</p>
+          <Radio on={media === "movie"} onClick={() => setMedia("movie")}>Filmes</Radio>
+          <Radio on={media === "tv"} onClick={() => setMedia("tv")}>Séries</Radio>
+        </div>
+        <div className="sect">
+          <Check on={hideList} onClick={() => setHideList(!hideList)}>Esconder o que já está na lista</Check>
+        </div>
+        <div className="sect">
+          <p className="lbl">Estilo</p>
+          <div className="tags">{STYLES.map((s) => <Tag key={s.id} on={style === s.id} onClick={() => setStyle(style === s.id ? null : s.id)}>{s.nome}</Tag>)}</div>
+        </div>
+      </Panel>
+    </>
+  );
+
+  return (
+    <div className="wrap">
+      <div className="ptitle">
+        <span>{title}</span>
+        <div className="seg"><button className={media === "movie" ? "on" : ""} onClick={() => setMedia("movie")}>Filmes</button><button className={media === "tv" ? "on" : ""} onClick={() => setMedia("tv")}>Séries</button></div>
+      </div>
+      <div className="chips">
+        {PRESETS.filter((p) => !p.tvOnly || media === "tv").map((p) => (
+          <button key={p.id} className={"chip" + (effPreset === p.id ? " on" : "")} style={{ "--cc": p.cc }} onClick={() => setPreset(p.id)}>{p.l}</button>
+        ))}
+        {provs.slice(0, 8).map((p) => (
+          <button key={p.name} className={"chip" + (prov.length === 1 && prov[0] === p.name ? " on" : "")} style={{ "--cc": "#01B4E4" }} onClick={() => setProv(prov.length === 1 && prov[0] === p.name ? [] : [p.name])}>
+            {p.logo && <img src={IMG + "w92" + p.logo} alt="" />}{p.name}
+          </button>
+        ))}
+      </div>
+      <div className="chips">
+        {STYLES.map((s) => <button key={s.id} className={"chip" + (style === s.id ? " on" : "")} style={{ "--cc": s.cc }} onClick={() => setStyle(style === s.id ? null : s.id)}>{s.nome}</button>)}
+      </div>
+      {stObj ? <p className="stylehint">Na linha de <b>{stObj.ex}</b></p> : <div style={{ height: 6 }} />}
+      <WithFilters panels={panels} active={nActive}>
+        {err && <div className="empty"><h3>Não foi possível carregar</h3><p>{err}</p></div>}
+        {!err && shown.length === 0 && !loading && <div className="empty"><h3>Nenhum resultado</h3><p>Tente outra combinação de plataforma e estilo.</p></div>}
+        <div className="grid">{shown.map((t) => <Card key={keyOf(t)} t={t} />)}</div>
+        {loading && <div className="spin" />}
+        {!loading && !err && page < total && res.length > 0 && <button className="more" onClick={() => load(page + 1)}>Carregar mais</button>}
+      </WithFilters>
+    </div>
+  );
+}
+
+/* =================================================================
+   8. BUSCA — títulos e pessoas
+================================================================= */
+function SearchView() {
+  const { openPerson } = useContext(Ctx);
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef(null);
+  useEffect(() => { setTimeout(() => inputRef.current && inputRef.current.focus(), 50); }, []);
+  useEffect(() => {
+    const s = q.trim();
+    if (s.length < 2) { setRes(null); return; }
+    setLoading(true);
+    const h = setTimeout(async () => {
+      try {
+        const [a, b] = await Promise.all([tmdb("/search/multi", { query: s, include_adult: false }), tmdb("/search/multi", { query: s, include_adult: false, page: 2 }).catch(() => ({ results: [] }))]);
+        setRes([...(a.results || []), ...(b.results || [])]);
+      } catch (e) { setRes([]); }
+      setLoading(false);
+    }, 350);
+    return () => clearTimeout(h);
+  }, [q]);
+  const people = (res || []).filter((r) => r.media_type === "person").sort((a, b) => b.popularity - a.popularity);
+  const titles = (res || []).filter((r) => r.media_type === "movie" || r.media_type === "tv");
+  return (
+    <div className="wrap">
+      <div className="sbox"><Icon n="search" /><input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filme, série, ator ou atriz…" enterKeyHint="search" autoCorrect="off" />{q && <button onClick={() => setQ("")}><Icon n="close" s={18} /></button>}</div>
+      {loading && !res && <div className="spin" />}
+      {res && res.length === 0 && !loading && <div className="empty"><h3>Nada encontrado</h3><p>Tente o título original ou outra grafia.</p></div>}
+      {people.length > 0 && (
+        <>
+          <p className="h2">Pessoas</p>
+          <div className="people">
+            {people.map((p) => (
+              <div key={p.id} className="person" onClick={() => openPerson(p.id)}>
+                <div className="av">{p.profile_path && <img src={IMG + "w185" + p.profile_path} alt="" />}</div>
+                <b>{p.name}</b><span>{p.known_for_department === "Acting" ? "Atuação" : p.known_for_department === "Directing" ? "Direção" : p.known_for_department || ""}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {titles.length > 0 && (<><p className="h2">Filmes e séries</p><div className="grid">{titles.map((r) => <Card key={r.media_type + r.id} t={fromResult(r)} />)}</div></>)}
+      {!res && !loading && <div className="empty"><h3>Buscar</h3><p>Digite o nome do filme, da série ou de quem atua. Ao abrir uma pessoa, aparecem todos os trabalhos dela.</p></div>}
+    </div>
+  );
+}
+
+/* =================================================================
+   9. DETALHE DO TÍTULO
+================================================================= */
+function DetailView({ t }) {
+  const { byKey, setStatus, openPerson, goExplore } = useContext(Ctx);
+  const [d, setD] = useState(null);
+  const [om, setOm] = useState(null);
+  const [err, setErr] = useState("");
+  const [trailer, setTrailer] = useState(false);
+  const [trend, setTrend] = useState([]);
+  const [more, setMore] = useState(false);
+  const e = byKey.get(keyOf(t));
+  const media = t.media;
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const det = await fetchDetail(media, t.tmdbId);
+        if (!live) return;
+        setD(det);
+        const imdbId = (det.external_ids && det.external_ids.imdb_id) || det.imdb_id;
+        const o = await omdb(imdbId);
+        if (!live) return;
+        setOm(o);
+        const ent = byKey.get(keyOf(t));
+        if (ent) {
+          const s = summarize(det, media, o);
+          const upd = { providers: s.providers, providersLink: s.providersLink, providersAt: s.providersAt, keywords: s.keywords, runtime: s.runtime, seasons: s.seasons, episodes: s.episodes, poster: s.poster, backdrop: s.backdrop, genreNames: s.genreNames, genres: s.genres };
+          if (o || !ent.ratings) { upd.ratings = s.ratings; upd.ratingsAt = s.ratingsAt; }
+          fbDb.collection(COL).doc(keyOf(t)).update(upd).catch(() => {});
+        }
+        const g = det.genres && det.genres[0];
+        if (g) {
+          const r = await tmdb(`/discover/${media}`, { with_genres: g.id, watch_region: "BR", with_watch_monetization_types: "flatrate", sort_by: "popularity.desc" });
+          if (live) setTrend((r.results || []).filter((x) => x.id !== det.id).slice(0, 20).map((x) => fromResult(x, media)));
+        }
+      } catch (ex) { if (live) setErr(ex.message); }
+    })();
+    return () => { live = false; };
+  }, [media, t.tmdbId]);
+
+  const isM = media === "movie";
+  const title = d ? (isM ? d.title : d.name) : t.title;
+  const date = d ? (isM ? d.release_date : d.first_air_date) : t.date;
+  const ratings = d ? parseRatings(d.vote_average, d.vote_count, om) : null;
+  const prov = d ? extractProviders(d["watch/providers"]) : null;
+  const cert = d ? (isM
+    ? (((d.release_dates && d.release_dates.results) || []).find((r) => r.iso_3166_1 === "BR") || { release_dates: [] }).release_dates.map((x) => x.certification).find(Boolean)
+    : (((d.content_ratings && d.content_ratings.results) || []).find((r) => r.iso_3166_1 === "BR") || {}).rating) : null;
+  const vids = d ? ((d.videos && d.videos.results) || []).filter((v) => v.site === "YouTube") : [];
+  const score = (v) => (v.type === "Trailer" ? 4 : v.type === "Teaser" ? 2 : 0) + (v.iso_639_1 === "pt" ? 3 : 0) + (v.official ? 1 : 0);
+  const tr = vids.slice().sort((a, b) => score(b) - score(a))[0];
+  const runtime = d ? (isM ? d.runtime : ((d.episode_run_time && d.episode_run_time[0]) || (d.last_episode_to_air && d.last_episode_to_air.runtime))) : null;
+  const cast = d ? (isM ? ((d.credits && d.credits.cast) || []).map((c) => ({ id: c.id, name: c.name, role: c.character, ph: c.profile_path }))
+    : ((d.aggregate_credits && d.aggregate_credits.cast) || []).map((c) => ({ id: c.id, name: c.name, role: [((c.roles || [])[0] || {}).character, c.total_episode_count ? `${c.total_episode_count} ep.` : null].filter(Boolean).join(" · "), ph: c.profile_path }))) : [];
+  const crew = d && d.credits ? d.credits.crew || [] : [];
+  const directors = isM ? crew.filter((c) => c.job === "Director") : (d && d.created_by) || [];
+  const writers = isM ? crew.filter((c) => ["Screenplay", "Writer", "Novel", "Story"].includes(c.job)).filter((c, i, a) => a.findIndex((x) => x.id === c.id) === i).slice(0, 4) : [];
+  const music = crew.filter((c) => c.job === "Original Music Composer").slice(0, 2);
+  const dop = crew.filter((c) => c.job === "Director of Photography").slice(0, 2);
+  const styles = d ? STYLES.filter((s) => matchStyle({ media, keywords: ((d.keywords && (d.keywords.keywords || d.keywords.results)) || []).map((k) => k.name.toLowerCase()), genres: (d.genres || []).map((g) => g.id) }, s)) : [];
+  const recs = d ? ((d.recommendations && d.recommendations.results) || []).slice(0, 20).map((x) => fromResult(x, media)) : [];
+  const sims = d ? ((d.similar && d.similar.results) || []).slice(0, 20).map((x) => fromResult(x, media)) : [];
+  const overview = d ? (d.overview || d._overviewEn || "") : "";
+
+  const nameList = (arr) => arr.map((p, i) => <span key={p.id}>{i > 0 && ", "}<a href="#" onClick={(ev) => { ev.preventDefault(); openPerson(p.id); }} style={{ color: "#BFC6D3" }}>{p.name}</a></span>);
+  const facts = d ? [
+    directors.length ? [isM ? "Direção" : "Criação", nameList(directors)] : null,
+    writers.length ? ["Roteiro", nameList(writers)] : null,
+    music.length ? ["Trilha sonora", nameList(music)] : null,
+    dop.length ? ["Fotografia", nameList(dop)] : null,
+    [isM ? "Título original" : "Nome original", isM ? d.original_title : d.original_name],
+    ["País", (isM ? (d.production_countries || []).map((c) => c.iso_3166_1) : d.origin_country || []).map(countryName).join(", ") || "—"],
+    ["Idioma original", d.original_language ? langName(d.original_language) : "—"],
+    ["Situação", STATUS_PT[d.status] || d.status || "—"],
+    !isM ? ["Temporadas e episódios", `${d.number_of_seasons || "?"} temporada${d.number_of_seasons === 1 ? "" : "s"} · ${d.number_of_episodes || "?"} episódios`] : null,
+    !isM && runtime ? ["Duração do episódio", `~${fmtRun(runtime)}`] : null,
+    !isM && d.last_air_date ? ["Último episódio", fmtDate(d.last_air_date)] : null,
+    !isM && d.next_episode_to_air ? ["Próximo episódio", `${fmtDate(d.next_episode_to_air.air_date)} (T${d.next_episode_to_air.season_number}E${d.next_episode_to_air.episode_number})`] : null,
+    !isM && (d.networks || []).length ? ["Canal original", d.networks.map((n) => n.name).join(", ")] : null,
+    isM && money(d.budget) ? ["Orçamento", money(d.budget)] : null,
+    isM && money(d.revenue) ? ["Bilheteria", money(d.revenue)] : null,
+    (d.production_companies || []).length ? ["Produção", d.production_companies.slice(0, 3).map((c) => c.name).join(", ")] : null,
+  ].filter(Boolean) : [];
+
+  const act = (st, label, icon, cls) => (
+    <button className={"act" + (e && e.status === st ? " on " + cls : "")} onClick={() => (e && e.status === st) ? null : setStatus(t, st)}>
+      <Icon n={e && e.status === st ? "check" : icon} s={18} />{label}
+    </button>
+  );
+
+  return (
+    <>
+      <div className="hero">
+        {(d ? d.backdrop_path : null) && <div className="bd" style={{ backgroundImage: `url(${IMG}w1280${d.backdrop_path})` }} />}
+        <div className="gr" />
+        <div className="in">
+          <div className="pst">{(d ? d.poster_path : t.poster) && <img src={IMG + "w500" + (d ? d.poster_path : t.poster)} alt="" />}</div>
+          <div>
+            <h1 className="htitle">{title} {date && <span>({date.slice(0, 4)})</span>}</h1>
+            {d && (isM ? d.original_title : d.original_name) !== title && <div className="horig">{isM ? d.original_title : d.original_name}</div>}
+            {d && (
+              <div className="meta">
+                {cert && <span className="cert" style={{ background: CERT_BG[cert] || "#444", color: cert === "12" ? "#111" : "#fff" }}>{cert}</span>}
+                <span>{isM ? "Filme" : "Série"}</span>
+                {date && <><i className="dot" /><span>{fmtDate(date)}</span></>}
+                {(d.genres || []).length > 0 && <><i className="dot" /><span>{d.genres.map((g) => g.name).join(", ")}</span></>}
+                {runtime ? <><i className="dot" /><span>{isM ? fmtRun(runtime) : `${fmtRun(runtime)}/ep`}</span></> : null}
+                {!isM && d.number_of_seasons ? <><i className="dot" /><span>{d.number_of_seasons} temp.</span></> : null}
+              </div>
+            )}
+            {d && d.tagline && <div className="tagline">{d.tagline}</div>}
+            {ratings && ratings.avg != null && (
+              <div className="ratings">
+                <div className="bigring"><Ring v={ratings.avg} size={58} /><div className="t">Média<br />{ratings.n} fonte{ratings.n > 1 ? "s" : ""}</div></div>
+                {ratings.imdb != null && <div className="rsrc"><b>{ratings.imdb.toFixed(1)}</b><span>IMDb</span></div>}
+                {ratings.rt != null && <div className="rsrc"><b>{ratings.rt}%</b><span>Rotten Tomatoes</span></div>}
+                {ratings.mc != null && <div className="rsrc"><b>{ratings.mc}</b><span>Metacritic</span></div>}
+                {ratings.tmdb != null && <div className="rsrc"><b>{ratings.tmdb.toFixed(1)}</b><span>TMDB</span></div>}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="dbody">
+        <div className="acts">
+          {act("preciso", "Preciso assistir", "bolt", "need")}
+          {act("quero", "Quero assistir", "plus", "")}
+          {act("assistido", "Assistido", "eye", "done")}
+          {e && <button className="act rm" onClick={() => setStatus(t, null)}><Icon n="trash" s={17} />Remover</button>}
+        </div>
+
+        {err && <p className="errmsg">{err}</p>}
+        {!d && !err && <div className="spin" />}
+
+        {d && (
+          <>
+            <section className="sec">
+              <h3>Onde assistir <small>assinatura · Brasil</small></h3>
+              {prov.list.length ? (
+                <div className="provs">{prov.list.map((p) => <div key={p.name} className="prov">{p.logo && <img src={IMG + "w92" + p.logo} alt="" />}<div><b>{p.name}</b><span>Incluído na assinatura</span></div></div>)}</div>
+              ) : <p className="note">Não está em nenhum streaming por assinatura no Brasil neste momento.</p>}
+              {prov.link && <p className="note" style={{ marginTop: 10 }}><a href={prov.link} target="_blank" rel="noopener">Ver todas as opções (aluguel e compra) no JustWatch</a></p>}
+            </section>
+
+            <section className="sec">
+              <h3>Sinopse</h3>
+              <p className="overview">{overview || "Sem sinopse disponível."}</p>
+              {!d.overview && d._overviewEn && <p className="note" style={{ marginTop: 6 }}>Sinopse em inglês (não há versão em português no TMDB).</p>}
+            </section>
+
+            {tr && (
+              <section className="sec">
+                <h3>Trailer <small>{tr.iso_639_1 === "pt" ? "em português" : "original"}</small></h3>
+                {trailer ? (
+                  <div className="trailer"><iframe src={`https://www.youtube-nocookie.com/embed/${tr.key}?autoplay=1&playsinline=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen title="Trailer" /></div>
+                ) : (
+                  <button className="trailer" style={{ width: "100%", display: "block", backgroundImage: `url(https://i.ytimg.com/vi/${tr.key}/hqdefault.jpg)`, backgroundSize: "cover", backgroundPosition: "center" }} onClick={() => setTrailer(true)}>
+                    <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(0,0,0,.35)" }}><span style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(255,255,255,.92)", color: "#0B0D12", display: "grid", placeItems: "center" }}><Icon n="play" s={26} /></span></span>
+                  </button>
+                )}
+              </section>
+            )}
+
+            {styles.length > 0 && (
+              <section className="sec">
+                <h3>Estilo <small>toque para ver parecidos em streaming</small></h3>
+                <div className="chips" style={{ marginBottom: 0 }}>{styles.map((s) => <button key={s.id} className="chip" style={{ "--cc": s.cc }} onClick={() => goExplore({ style: s.id, media, preset: "trend" })}>{s.nome}</button>)}</div>
+              </section>
+            )}
+
+            <section className="sec">
+              <h3>Ficha técnica</h3>
+              <div className="facts">{facts.map(([k, v], i) => <div key={i}><b>{k}</b><span>{v}</span></div>)}</div>
+            </section>
+
+            {cast.length > 0 && (
+              <section className="sec">
+                <h3>Elenco <small>{cast.length} pessoas</small></h3>
+                <div className="hscroll">
+                  {cast.slice(0, more ? 60 : 20).map((c) => (
+                    <button key={c.id} className="cast" onClick={() => openPerson(c.id)}>
+                      <div className="ph">{c.ph && <img loading="lazy" src={IMG + "w185" + c.ph} alt="" />}</div>
+                      <div className="t"><b>{c.name}</b><span>{c.role}</span></div>
+                    </button>
+                  ))}
+                  {!more && cast.length > 20 && <button className="cast" style={{ display: "grid", placeItems: "center", color: "var(--acc)", fontWeight: 700 }} onClick={() => setMore(true)}>Ver mais<br />+{Math.min(cast.length, 60) - 20}</button>}
+                </div>
+              </section>
+            )}
+
+            {!isM && (d.seasons || []).filter((s) => s.season_number > 0).length > 0 && (
+              <section className="sec">
+                <h3>Temporadas</h3>
+                <div className="hscroll">
+                  {d.seasons.filter((s) => s.season_number > 0).map((s) => (
+                    <div key={s.id} className="season mini">
+                      <div className="poster">{(s.poster_path || d.poster_path) && <img loading="lazy" src={IMG + "w342" + (s.poster_path || d.poster_path)} alt="" />}</div>
+                      <div className="mt">{s.name}</div>
+                      <div className="ms">{s.air_date ? s.air_date.slice(0, 4) : "—"} · {s.episode_count} ep.</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <Row title="Recomendados" sub="quem viu este também viu" items={recs} />
+            <Row title={`Em alta em ${(d.genres && d.genres[0] && d.genres[0].name) || "gênero parecido"}`} sub="em streaming no Brasil" items={trend} />
+            <Row title="Semelhantes" sub="mesmos temas e gêneros" items={sims} />
+
+            <div className="attrib">Dados: TMDB. Disponibilidade: JustWatch. Notas externas: OMDb. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+/* =================================================================
+   10. PESSOA — filmografia completa
+================================================================= */
+function PersonView({ id }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [bioOpen, setBioOpen] = useState(false);
+  const [tab, setTab] = useState("cast");
+  const [media, setMedia] = useState("all");
+  const [sort, setSort] = useState("pop");
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const p = await tmdb(`/person/${id}`, { append_to_response: "combined_credits,external_ids" });
+        if (!p.biography) { try { const en = await tmdb(`/person/${id}`, { language: "en-US" }); p._bioEn = en.biography; } catch (e) {} }
+        if (live) setD(p);
+      } catch (e) { if (live) setErr(e.message); }
+    })();
+    return () => { live = false; };
+  }, [id]);
+  const credits = useMemo(() => {
+    if (!d) return { cast: [], crew: [] };
+    const cc = d.combined_credits || {};
+    const SELF = /\b(self|himself|herself|themselves|narrator \(voice\))\b/i;
+    const cast = new Map();
+    (cc.cast || []).forEach((c) => {
+      if (c.media_type === "tv" && (c.genre_ids || []).some((g) => [10767, 10763, 10764].includes(g))) return;
+      if (SELF.test(c.character || "")) return;
+      const k = c.media_type + c.id;
+      if (!cast.has(k)) cast.set(k, { ...c, roles: [c.character].filter(Boolean) });
+      else if (c.character) cast.get(k).roles.push(c.character);
+    });
+    const crew = new Map();
+    (cc.crew || []).filter((c) => ["Director", "Creator", "Screenplay", "Writer", "Executive Producer", "Producer"].includes(c.job)).forEach((c) => {
+      const k = c.media_type + c.id;
+      if (!crew.has(k)) crew.set(k, { ...c, roles: [c.job] });
+      else crew.get(k).roles.push(c.job);
+    });
+    return { cast: [...cast.values()], crew: [...crew.values()] };
+  }, [d]);
+  const JOB = { Director: "Direção", Creator: "Criação", Screenplay: "Roteiro", Writer: "Roteiro", "Executive Producer": "Produção executiva", Producer: "Produção" };
+  const src = tab === "cast" ? credits.cast : credits.crew;
+  const list = src.filter((c) => media === "all" || c.media_type === media).sort((a, b) => {
+    if (sort === "new") return ((b.release_date || b.first_air_date || "")).localeCompare(a.release_date || a.first_air_date || "");
+    if (sort === "rating") return (b.vote_count > 50 ? b.vote_average : 0) - (a.vote_count > 50 ? a.vote_average : 0);
+    return (b.vote_count || 0) * 0.3 + (b.popularity || 0) - ((a.vote_count || 0) * 0.3 + (a.popularity || 0));
+  });
+  const bio = d ? (d.biography || d._bioEn || "") : "";
+  const age = d && d.birthday ? Math.floor((new Date(d.deathday || Date.now()) - new Date(d.birthday)) / 3.15576e10) : null;
+  if (err) return <div className="wrap" style={{ paddingTop: 80 }}><p className="errmsg">{err}</p></div>;
+  if (!d) return <div className="spin" style={{ marginTop: 120 }} />;
+  return (
+    <>
+      <div className="phero">
+        <div className="ph">{d.profile_path && <img src={IMG + "h632" + d.profile_path} alt="" />}</div>
+        <div>
+          <h1 style={{ fontSize: 36, margin: "0 0 6px", letterSpacing: "-.02em" }}>{d.name}</h1>
+          <div className="meta" style={{ marginTop: 0 }}>
+            <span>{d.known_for_department === "Acting" ? "Atuação" : d.known_for_department === "Directing" ? "Direção" : d.known_for_department}</span>
+            {d.birthday && <><i className="dot" /><span>{fmtDate(d.birthday)}{age ? ` (${age} anos${d.deathday ? ", falecido(a)" : ""})` : ""}</span></>}
+            {d.place_of_birth && <><i className="dot" /><span>{d.place_of_birth}</span></>}
+          </div>
+          <div className="meta"><span>{credits.cast.length} trabalhos como ator/atriz</span>{credits.crew.length > 0 && <><i className="dot" /><span>{credits.crew.length} por trás das câmeras</span></>}</div>
+          {bio && <div style={{ marginTop: 14 }}><div className={"bio" + (bioOpen ? "" : " cut")}>{bio}</div>{bio.length > 420 && <button className="note" style={{ marginTop: 6, color: "var(--acc)" }} onClick={() => setBioOpen(!bioOpen)}>{bioOpen ? "Mostrar menos" : "Ler biografia completa"}</button>}{!d.biography && <p className="note">Biografia em inglês.</p>}</div>}
+        </div>
+      </div>
+      <div className="dbody">
+        <div className="chips">
+          <button className={"chip" + (tab === "cast" ? " on" : "")} onClick={() => setTab("cast")}>Atuação <span className="n">{credits.cast.length}</span></button>
+          {credits.crew.length > 0 && <button className={"chip" + (tab === "crew" ? " on" : "")} onClick={() => setTab("crew")}>Direção, roteiro e produção <span className="n">{credits.crew.length}</span></button>}
+          <span style={{ width: 10 }} />
+          {[["all", "Tudo"], ["movie", "Filmes"], ["tv", "Séries"]].map(([v, l]) => <button key={v} className={"chip" + (media === v ? " on" : "")} style={{ "--cc": "#01B4E4" }} onClick={() => setMedia(v)}>{l}</button>)}
+          <span style={{ width: 10 }} />
+          {[["pop", "Mais conhecidos"], ["new", "Mais recentes"], ["rating", "Melhor avaliados"]].map(([v, l]) => <button key={v} className={"chip" + (sort === v ? " on" : "")} style={{ "--cc": "#90CEA1" }} onClick={() => setSort(v)}>{l}</button>)}
+        </div>
+        <div className="grid" style={{ marginTop: 8 }}>
+          {list.map((c) => <Card key={c.media_type + c.id} t={fromResult(c)} extra={tab === "cast" ? (c.roles.join(", ") || null) : [...new Set(c.roles.map((r) => JOB[r] || r))].join(", ")} />)}
+        </div>
+        {list.length === 0 && <div className="empty"><p>Nada nesta seleção.</p></div>}
+      </div>
+    </>
+  );
+}
+
+/* =================================================================
+   11. ASSISTIDOS
+================================================================= */
+function WatchedView() {
+  const { items } = useContext(Ctx);
+  const list = items.filter((i) => i.status === "assistido").sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
+  return (
+    <div className="wrap">
+      <div className="ptitle">Assistidos <small>{list.length} títulos</small></div>
+      {list.length === 0 ? <div className="empty"><h3>Nada por aqui ainda</h3><p>Quando você marcar um título como assistido, ele sai da lista de desejos e vem para cá.</p></div>
+        : <div className="grid">{list.map((i) => <Card key={keyOf(i)} t={fromEntry(i)} extra={i.watchedAt ? "Visto em " + new Date(i.watchedAt).toLocaleDateString("pt-BR") : null} />)}</div>}
+    </div>
+  );
+}
+
+/* =================================================================
+   12. AJUSTES
+================================================================= */
+function KeyField({ label, value, onSave, placeholder, test }) {
+  const [v, setV] = useState(value || "");
+  const [msg, setMsg] = useState(null);
+  useEffect(() => { setV(value || ""); }, [value]);
+  async function save() {
+    setMsg(null);
+    const s = v.trim();
+    if (s && test) {
+      const r = await test(s);
+      if (r !== true) { setMsg({ err: r }); return; }
+    }
+    await onSave(s);
+    setMsg({ ok: s ? "Chave salva e testada." : "Chave removida." });
+  }
+  return (
+    <>
+      <div className="field"><input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label={label} /><button className="btn pri" onClick={save}>Salvar</button></div>
+      {msg && msg.ok && <p className="okmsg">{msg.ok}</p>}
+      {msg && msg.err && <p className="errmsg">{msg.err}</p>}
+    </>
+  );
+}
+async function testTmdb(k) {
+  try {
+    const bearer = k.length > 60;
+    const r = await fetch(`https://api.themoviedb.org/3/configuration${bearer ? "" : "?api_key=" + encodeURIComponent(k)}`, bearer ? { headers: { Authorization: `Bearer ${k}` } } : undefined);
+    return r.ok ? true : "O TMDB recusou essa chave. Confira se copiou a chave inteira.";
+  } catch (e) { return "Sem conexão com o TMDB."; }
+}
+async function testOmdb(k) {
+  try {
+    const r = await fetch(`https://www.omdbapi.com/?i=tt0111161&apikey=${encodeURIComponent(k)}`);
+    const j = await r.json();
+    return j.Response === "True" ? true : (j.Error || "O OMDb recusou essa chave (ela já foi ativada pelo link do e-mail?).");
+  } catch (e) { return "Sem conexão com o OMDb."; }
+}
+function saveCfg(patch) { return fbDb.doc(CFG).set(patch, { merge: true }); }
+
+function SettingsView({ user, cfg, onRefresh }) {
+  const { items, toast } = useContext(Ctx);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+  function exportJson() {
+    const blob = new Blob([JSON.stringify({ app: "radar", exportedAt: new Date().toISOString(), items }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `radar-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  }
+  async function importJson(f) {
+    try {
+      const j = JSON.parse(await f.text());
+      const arr = j.items || [];
+      const batch = fbDb.batch();
+      arr.forEach((i) => { const { _key, ...rest } = i; batch.set(fbDb.collection(COL).doc(keyOf(i)), rest, { merge: true }); });
+      await batch.commit();
+      toast(`${arr.length} títulos importados`);
+    } catch (e) { toast("Arquivo inválido"); }
+  }
+  return (
+    <div className="wrap">
+      <div className="ptitle">Ajustes</div>
+      <div className="box">
+        <h3>Conta</h3>
+        <p>Conectado como <b style={{ color: "var(--txt)" }}>{user.email}</b>. A lista fica salva no Firebase e sincroniza entre iPhone e iPad.</p>
+        <button className="btn" onClick={() => fbAuth.signOut()}>Sair</button>
+      </div>
+      <div className="box">
+        <h3>Chave do TMDB</h3>
+        <p>Fonte de capas, elenco, ficha técnica e onde assistir. Pegue em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> (serve a "Chave da API" curta ou o "Token de leitura" longo).</p>
+        <KeyField label="Chave TMDB" value={cfg.tmdbKey} placeholder="Cole a chave aqui" test={testTmdb} onSave={(s) => saveCfg({ tmdbKey: s })} />
+      </div>
+      <div className="box">
+        <h3>Chave do OMDb <span style={{ color: "var(--mut)", fontWeight: 600, fontSize: 14 }}>(opcional)</span></h3>
+        <p>Acrescenta as notas do IMDb, Rotten Tomatoes e Metacritic à média. Sem ela, o app usa só a nota do TMDB. Gratuita em <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com/apikey.aspx</a> (1.000 consultas por dia).</p>
+        <KeyField label="Chave OMDb" value={cfg.omdbKey} placeholder="Cole a chave aqui" test={testOmdb} onSave={(s) => saveCfg({ omdbKey: s })} />
+      </div>
+      <div className="box">
+        <h3>Disponibilidade e notas</h3>
+        <p>O app confere sozinho, a cada abertura, os títulos verificados há mais de 3 dias. Aqui você força a conferência de todos agora.</p>
+        <button className="btn" disabled={busy} onClick={async () => { setBusy(true); const n = await onRefresh(true); setBusy(false); toast(`${n} títulos atualizados`); }}><Icon n="refresh" s={18} />{busy ? "Atualizando…" : "Atualizar tudo agora"}</button>
+      </div>
+      <div className="box">
+        <h3>Backup</h3>
+        <p>{items.length} títulos salvos. Exporte um arquivo de segurança de tempos em tempos.</p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button className="btn" onClick={exportJson}>Exportar backup</button>
+          <button className="btn" onClick={() => fileRef.current && fileRef.current.click()}>Importar backup</button>
+          <input ref={fileRef} type="file" accept="application/json" style={{ display: "none" }} onChange={(e) => e.target.files[0] && importJson(e.target.files[0])} />
+        </div>
+      </div>
+      <div className="box">
+        <h3>Créditos</h3>
+        <p>Dados de filmes e séries: The Movie Database (TMDB). Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Disponibilidade nas plataformas: JustWatch. Notas externas: OMDb.</p>
+      </div>
+    </div>
+  );
+}
+
+/* =================================================================
+   13. MENU DE AÇÕES (os três pontinhos)
+================================================================= */
+function ActionSheet({ t, onClose }) {
+  const { byKey, setStatus, openTitle } = useContext(Ctx);
+  const e = byKey.get(keyOf(t));
+  const go = (st) => { onClose(); setStatus(t, st); };
+  return (
+    <Overlay onClose={onClose}>
+      <div className="sheet">
+        <div className="grab" />
+        <div className="shead">
+          {t.poster && <img src={IMG + "w154" + t.poster} alt="" />}
+          <div><b>{t.title}</b><span>{t.year || ""}{t.media === "tv" ? " · Série" : " · Filme"}{e ? ` · ${STATUS_LABEL[e.status]}` : ""}</span></div>
+        </div>
+        {(!e || e.status !== "preciso") && <button className="sopt" onClick={() => go("preciso")}><Icon n="bolt" />Preciso assistir</button>}
+        {(!e || e.status !== "quero") && <button className="sopt" onClick={() => go("quero")}><Icon n="plus" />{e && e.status === "assistido" ? "Voltar para a lista (quero assistir)" : "Quero assistir"}</button>}
+        {(!e || e.status !== "assistido") && <button className="sopt" onClick={() => go("assistido")}><Icon n="eye" />Já assisti</button>}
+        <button className="sopt" onClick={() => { onClose(); openTitle(t); }}><Icon n="info" />Ver detalhes</button>
+        {e && <button className="sopt danger" onClick={() => go(null)}><Icon n="trash" />Remover da lista</button>}
+        <button className="sopt mut" onClick={onClose}>Cancelar</button>
+      </div>
+    </Overlay>
+  );
+}
+
+/* =================================================================
+   14. APP PRINCIPAL
+================================================================= */
+async function refreshEntries(list, force) {
+  const now = Date.now(), DAY = 864e5;
+  const q = list.filter((e) => e.status !== "assistido" && (force || !e.providersAt || now - e.providersAt > 3 * DAY));
+  let i = 0;
+  async function worker() {
+    while (i < q.length) {
+      const e = q[i++];
+      try {
+        const wp = await tmdb(`/${e.media}/${e.tmdbId}/watch/providers`, {}, { cache: false });
+        const p = extractProviders(wp);
+        const upd = { providers: p.list, providersLink: p.link, providersAt: Date.now() };
+        if (OMDB_KEY && e.imdbId && (force || !e.ratingsAt || now - e.ratingsAt > 14 * DAY || !e.ratings || e.ratings.n < 2)) {
+          const om = await omdb(e.imdbId);
+          if (om) { upd.ratings = parseRatings(e.ratings ? e.ratings.tmdb : null, 999, om); upd.ratingsAt = Date.now(); }
+        }
+        await fbDb.collection(COL).doc(keyOf(e)).update(upd);
+      } catch (err) {}
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return q.length;
+}
+
+function Main({ user, cfg }) {
+  const [items, setItems] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [tab, setTabRaw] = usePersist("r_tab", "list");
+  const [stack, setStack] = useState([]);
+  const [menu, setMenu] = useState(null);
+  const [toastMsg, setToastMsg] = useState(null);
+  const [exploreInit, setExploreInit] = useState(null);
+  const toastT = useRef(null);
+  const refreshed = useRef(false);
+
+  useEffect(() => fbDb.collection(COL).onSnapshot((snap) => {
+    setItems(snap.docs.map((d) => d.data()));
+    setLoaded(true);
+  }, () => setLoaded(true)), []);
+
+  useEffect(() => {
+    if (loaded && !refreshed.current && items.length) { refreshed.current = true; setTimeout(() => refreshEntries(items, false), 1500); }
+  }, [loaded]);
+
+  const byKey = useMemo(() => new Map(items.map((i) => [keyOf(i), i])), [items]);
+
+  function toast(m) { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(null), 2300); }
+  function setTab(t) { setStack([]); setTabRaw(t); window.scrollTo(0, 0); }
+
+  async function setStatus(t, status) {
+    const k = keyOf(t);
+    const ref = fbDb.collection(COL).doc(k);
+    const ex = byKey.get(k);
+    try {
+      if (status === null) { await ref.delete(); toast("Removido da lista"); return; }
+      const now = Date.now();
+      if (ex) {
+        await ref.update({ status, statusAt: now, watchedAt: status === "assistido" ? now : null });
+      } else {
+        toast("Adicionando…");
+        const d = await fetchDetail(t.media, t.tmdbId);
+        const om = await omdb((d.external_ids && d.external_ids.imdb_id) || d.imdb_id);
+        const s = summarize(d, t.media, om);
+        await ref.set({ ...s, status, addedAt: now, statusAt: now, watchedAt: status === "assistido" ? now : null });
+      }
+      toast(status === "assistido" ? "Marcado como assistido" : `Em "${STATUS_LABEL[status]}"`);
+    } catch (e) { toast("Erro: " + e.message); }
+  }
+
+  const ctx = {
+    items, byKey, setStatus, toast, setTab,
+    openTitle: (t) => setStack((s) => [...s, { type: "title", t: { media: t.media, tmdbId: t.tmdbId, title: t.title, poster: t.poster, date: t.date } }]),
+    openPerson: (id) => setStack((s) => [...s, { type: "person", id }]),
+    openMenu: (t) => setMenu(t),
+    goExplore: (o) => { setStack([]); setExploreInit({ ...o, n: Date.now() }); setTabRaw("explore"); window.scrollTo(0, 0); },
+  };
+
+  const nList = items.filter((i) => i.status !== "assistido").length;
+  const nSeen = items.length - nList;
+  const TABS = [["list", "Minha lista", "list", nList], ["explore", "Explorar", "compass"], ["search", "Buscar", "search"], ["watched", "Assistidos", "eye", nSeen], ["settings", "Ajustes", "gear"]];
+
+  return (
+    <Ctx.Provider value={ctx}>
+      <header className="hdr">
+        <div className="hdr-in">
+          <div className="logo" onClick={() => setTab("list")}>radar</div>
+          <nav className="nav">
+            {TABS.filter((x) => x[0] !== "search" && x[0] !== "settings").map(([k, l, , n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{n ? <span className="n">{n}</span> : null}</button>)}
+          </nav>
+          <span className="sp" />
+          <button className={"ibtn only-d" + (tab === "search" ? " on" : "")} onClick={() => setTab("search")} aria-label="Buscar"><Icon n="search" s={18} /></button>
+          <button className={"ibtn only-d" + (tab === "settings" ? " on" : "")} onClick={() => setTab("settings")} aria-label="Ajustes"><Icon n="gear" s={18} /></button>
+        </div>
+      </header>
+
+      {!loaded ? <div className="spin" style={{ marginTop: 100 }} /> : (
+        <main>
+          {tab === "list" && <LibraryView />}
+          {tab === "explore" && <ExploreView init={exploreInit} />}
+          {tab === "search" && <SearchView />}
+          {tab === "watched" && <WatchedView />}
+          {tab === "settings" && <SettingsView user={user} cfg={cfg} onRefresh={(f) => refreshEntries(items, f)} />}
+        </main>
+      )}
+
+      <nav className="tabbar">
+        {TABS.map(([k, l, ic]) => <button key={k} className={tab === k && !stack.length ? "on" : ""} onClick={() => setTab(k)}><Icon n={ic} s={22} />{l === "Minha lista" ? "Lista" : l}</button>)}
+      </nav>
+
+      {stack.map((p, i) => (
+        <div key={i + (p.type === "title" ? keyOf(p.t) : "p" + p.id)} className="page" style={{ zIndex: 50 + i, display: i === stack.length - 1 ? "block" : "none" }}>
+          <div className="topbtns">
+            <button onClick={() => setStack((s) => s.slice(0, -1))} aria-label="Voltar"><Icon n="back" /></button>
+            {stack.length > 1 && <button onClick={() => setStack([])} aria-label="Fechar tudo"><Icon n="close" /></button>}
+          </div>
+          {p.type === "title" ? <DetailView t={p.t} /> : <PersonView id={p.id} />}
+        </div>
+      ))}
+
+      {menu && <ActionSheet t={menu} onClose={() => setMenu(null)} />}
+      {toastMsg && <div className="toast">{toastMsg}</div>}
+    </Ctx.Provider>
+  );
+}
+
+/* ---------- Primeira configuração: chave do TMDB ---------- */
+function Onboarding({ user }) {
+  return (
+    <div className="gate">
+      <div className="box" style={{ maxWidth: 460, textAlign: "left" }}>
+        <div className="logo" style={{ marginBottom: 10 }}>radar</div>
+        <h3>Falta só a chave do TMDB</h3>
+        <p>O Radar busca capas, elenco e onde assistir no TMDB. Cole a chave da sua conta (em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>). Ela fica guardada só na sua conta.</p>
+        <KeyField label="Chave TMDB" value="" placeholder="Chave da API ou token de leitura" test={testTmdb} onSave={(s) => saveCfg({ tmdbKey: s })} />
+        <p style={{ marginTop: 14, fontSize: 13 }}>Conectado como {user.email} · <a href="#" onClick={(e) => { e.preventDefault(); fbAuth.signOut(); }}>sair</a></p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Porta de entrada: login Google + checagem de acesso ---------- */
+function App() {
+  const [user, setUser] = useState(undefined);
+  const [access, setAccess] = useState("checking");
+  const [cfg, setCfg] = useState(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => fbAuth.onAuthStateChanged((u) => setUser(u || null)), []);
+  useEffect(() => {
+    if (!user) return;
+    setAccess("checking");
+    return fbDb.doc(CFG).onSnapshot((s) => {
+      const c = s.exists ? s.data() : {};
+      TMDB_KEY = (c.tmdbKey || "").trim();
+      OMDB_KEY = (c.omdbKey || "").trim();
+      memCache.clear(); PROV_P = null;
+      setCfg(c); setAccess("ok");
+    }, (e) => setAccess(e && e.code === "permission-denied" ? "denied" : "error"));
+  }, [user && user.uid]);
+
+  async function login() {
+    setErr("");
+    try { await fbAuth.signInWithPopup(googleProvider); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === "auth/popup-blocked" || c === "auth/operation-not-supported-in-this-environment") {
+        try { await fbAuth.signInWithRedirect(googleProvider); } catch (e2) { setErr(e2.message || "Falha no login."); }
+      } else if (c !== "auth/popup-closed-by-user" && c !== "auth/cancelled-popup-request") setErr((e && e.message) || "Falha no login.");
+    }
+  }
+
+  if (user === undefined) return <div className="gate"><div className="spin" /></div>;
+  if (!user) return (
+    <div className="gate"><div className="box">
+      <div className="logo" style={{ fontSize: 34, marginBottom: 6 }}>radar</div>
+      <p>Filmes e séries no seu radar, e onde estão passando.</p>
+      <button className="btn pri" style={{ width: "100%", justifyContent: "center", padding: 13 }} onClick={login}>Entrar com Google</button>
+      {err && <p className="errmsg">{err}</p>}
+    </div></div>
+  );
+  if (access === "checking") return <div className="gate"><div className="spin" /></div>;
+  if (access !== "ok") return (
+    <div className="gate"><div className="box" style={{ textAlign: "left" }}>
+      <h3>{access === "denied" ? "Sem permissão no banco" : "Não foi possível conectar"}</h3>
+      <p>{access === "denied" ? `A conta ${user.email} não tem acesso às coleções do Radar no Firebase. As regras do Firestore precisam liberar radar_titulos e radar_config para o seu e-mail.` : "Falha de conexão com o banco. Tente de novo."}</p>
+      <button className="btn" onClick={() => fbAuth.signOut()}>Sair e trocar de conta</button>
+    </div></div>
+  );
+  if (!cfg || !cfg.tmdbKey) return <Onboarding user={user} />;
+  return <Main user={user} cfg={cfg} />;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
