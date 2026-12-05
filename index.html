@@ -39,6 +39,9 @@ img{display:block}
 .nav button{padding:7px 14px;border-radius:999px;color:var(--mut);font-weight:600;font-size:15px}
 .nav button.on{color:var(--txt);background:var(--card2)}
 .nav .n{font-size:12px;opacity:.6;margin-left:5px}
+.mseg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
+.mseg button{padding:6px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--mut)}
+.mseg button.on{background:linear-gradient(90deg,var(--acc2),var(--acc));color:#04141b}
 .ibtn{width:38px;height:38px;border-radius:999px;display:grid;place-items:center;color:var(--txt);background:var(--card);border:1px solid var(--line);flex:none}
 .ibtn.on{background:var(--acc);color:#04141b;border-color:var(--acc)}
 
@@ -99,6 +102,20 @@ img{display:block}
 .badge{position:absolute;top:0;left:0;padding:3px 9px 3px 8px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#fff;background:var(--need);border-radius:var(--r) 0 8px 0;text-transform:uppercase;z-index:2}
 .badge.q{background:rgba(16,19,26,.86);color:#D7DCE6;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
 .badge.ok{background:#0E7A4A}
+.badge.gold{background:#E8A33A;color:#1a1204}
+.badge.ind{background:#0E7A4A}
+.vopts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vopt{padding:12px 10px;border-radius:11px;border:1px solid var(--line2);background:var(--card);text-align:left}
+.vopt b{display:block;font-size:15.5px}
+.vopt span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px;line-height:1.25}
+.vopt.on{border-color:var(--acc);background:rgba(1,180,228,.14)}
+.tq{font-size:15px;font-weight:700;margin:16px 0 9px}
+.autoinfo{font-size:13.5px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-top:14px}
+.bigchoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.bigchoice button{padding:16px 12px;border-radius:12px;font-weight:700;font-size:16px;border:1px solid var(--line2);background:var(--card)}
+.bigchoice button.y{background:var(--acc);border-color:var(--acc);color:#04141b}
+.indbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:-8px 0 22px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.indbox .tag{font-size:13px;padding:4px 10px}
 .cbody{position:relative;padding:25px 12px 13px;display:flex;flex-direction:column;flex:1}
 .ring{position:absolute;left:10px;top:-20px;display:grid;place-items:center}
 .ring span{position:absolute;font-size:12.5px;font-weight:800;color:#fff;letter-spacing:-.02em}
@@ -237,6 +254,9 @@ pre{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding
   .tabbar{display:flex}
   .hdr-in{padding:calc(var(--st) + 8px) 16px 8px;gap:10px}
   .hdr-in .sp{flex:1}
+  .hdr-in .only-d.keep{display:grid!important}
+  .mseg button{padding:5px 11px;font-size:13px}
+  .vopts{grid-template-columns:1fr}
   .wrap{padding:14px 14px calc(96px + var(--sb))}
   .ptitle{font-size:22px;margin-bottom:12px}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px 10px;padding:0 14px 2px;scrollbar-width:none}
@@ -470,6 +490,7 @@ function summarize(d, media, om) {
     imdbId: (d.external_ids && d.external_ids.imdb_id) || d.imdb_id || null,
     ratings: parseRatings(d.vote_average, d.vote_count, om), ratingsAt: Date.now(),
     popularity: d.popularity || 0,
+    tvType: isM ? null : (d.type || null),
   };
 }
 
@@ -526,6 +547,65 @@ function matchStyle(e, st) {
   if (kws.length) return st.kw.some((k) => kws.includes(k));
   const gs = e.genres || [];
   return (st.g[e.media] || []).some((g) => gs.includes(g));
+}
+
+/* Formatos: o "centro de séries" e o equivalente para filmes */
+const hasG = (e, g) => (e.genres || []).includes(g);
+const isJP = (e) => (e.countries || []).includes("JP");
+const FORMATS = {
+  tv: [
+    { id: "scripted", l: "Séries de ficção", test: (e) => e.tvType === "Scripted" && !hasG(e, 16), q: { with_type: "4", without_genres: "16" } },
+    { id: "mini", l: "Minisséries", test: (e) => e.tvType === "Miniseries", q: { with_type: "2" } },
+    { id: "doc", l: "Documentais", test: (e) => e.tvType === "Documentary" || hasG(e, 99), q: { with_type: "0" } },
+    { id: "reality", l: "Reality", test: (e) => e.tvType === "Reality" || hasG(e, 10764), q: { with_type: "3" } },
+    { id: "anim", l: "Animação", test: (e) => hasG(e, 16) && !isJP(e) && !hasG(e, 10762), q: { with_genres: "16", without_genres: "10762" } },
+    { id: "anime", l: "Anime", test: (e) => hasG(e, 16) && isJP(e), q: { with_genres: "16", with_origin_country: "JP" } },
+    { id: "kids", l: "Infantil", test: (e) => hasG(e, 10762), q: { with_genres: "10762" } },
+  ],
+  movie: [
+    { id: "fic", l: "Ficção", test: (e) => !hasG(e, 99) && !hasG(e, 16), q: { without_genres: "99,16" } },
+    { id: "doc", l: "Documentários", test: (e) => hasG(e, 99), q: { with_genres: "99" } },
+    { id: "anim", l: "Animação", test: (e) => hasG(e, 16) && !isJP(e), q: { with_genres: "16" } },
+    { id: "anime", l: "Anime", test: (e) => hasG(e, 16) && isJP(e), q: { with_genres: "16", with_origin_country: "JP" } },
+    { id: "short", l: "Até 1h30", test: (e) => e.runtime && e.runtime <= 90, q: { "with_runtime.lte": "90", "with_runtime.gte": "40" } },
+    { id: "epic", l: "Épicos (2h30+)", test: (e) => e.runtime >= 150, q: { "with_runtime.gte": "150" } },
+  ],
+};
+function matchFormat(e, media, fmt) {
+  if (!fmt) return true;
+  if (e.media !== media) return false;
+  const f = (FORMATS[media] || []).find((x) => x.id === fmt);
+  return f ? f.test(e) : true;
+}
+
+/* Indicações: triagem */
+const VEREDITOS = [
+  { v: "obrigatorio", l: "Obrigatório", d: "Indico pra qualquer pessoa" },
+  { v: "recomendo", l: "Recomendo", d: "Pra quem curte o estilo" },
+  { v: "nichado", l: "Nichado", d: "Só pra um público específico" },
+];
+const PRA_QUEM = ["Casal", "Família com criança", "Amigos", "Sozinho", "Cinéfilo", "Pais e mais velhos"];
+const CLIMAS = ["Leve, pra relaxar", "Tenso, prende", "Pesado, pra pensar", "Emocionante", "Divertido"];
+const vLabel = (v) => (VEREDITOS.find((x) => x.v === v) || {}).l || "";
+
+function shareBlock(e) {
+  const ind = e.ind || {};
+  const kind = e.media === "tv"
+    ? `Série${e.seasons ? `, ${e.seasons} temporada${e.seasons > 1 ? "s" : ""}` : ""}`
+    : `Filme${e.runtime ? `, ${fmtRun(e.runtime)}` : ""}`;
+  const lines = [`${e.title} (${e.year || "s/ data"}) · ${kind}`];
+  if (ind.veredito) lines.push(vLabel(ind.veredito) + ((ind.clima || []).length ? ` · ${ind.clima.join(", ").toLowerCase()}` : ""));
+  if ((ind.pra || []).length) lines.push(`Pra ver: ${ind.pra.join(", ").toLowerCase()}`);
+  const p = (e.providers || []).map((x) => x.name).join(", ");
+  lines.push(p ? `Onde: ${p}` : "Onde: fora do streaming por assinatura agora");
+  if (e.ratings && e.ratings.avg) lines.push(`Nota média: ${e.ratings.avg.toFixed(1)}`);
+  return lines.join("\n");
+}
+async function shareText(text, toast) {
+  try { if (navigator.share) { await navigator.share({ text }); return; } }
+  catch (err) { if (err && err.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("Copiado. É só colar."); }
+  catch (err) { toast("Não foi possível compartilhar"); }
 }
 
 /* =================================================================
@@ -585,6 +665,8 @@ function Icon({ n, s = 20, w = 2 }) {
     ext: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
     dots: <><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none" /></>,
     refresh: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
+    share: <><path d="M12 3v12M7 8l5-5 5 5" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></>,
+    star: <path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z" />,
   };
   return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">{P[n]}</svg>;
 }
@@ -610,6 +692,7 @@ function StatusBadge({ e }) {
   if (!e) return null;
   if (e.status === "preciso") return <span className="badge">Preciso</span>;
   if (e.status === "quero") return <span className="badge q">Na lista</span>;
+  if (e.status === "assistido" && e.ind) return <span className={"badge " + (e.ind.veredito === "obrigatorio" ? "gold" : "ind")}>{e.ind.veredito === "obrigatorio" ? "Obrigatório" : "Indico"}</span>;
   if (e.status === "assistido") return <span className="badge ok">Assistido</span>;
   return null;
 }
@@ -719,6 +802,19 @@ function WithFilters({ panels, active, children }) {
   );
 }
 
+function FormatChips({ media, fmt, setFmt, counts }) {
+  if (media !== "movie" && media !== "tv") return null;
+  const list = FORMATS[media];
+  return (
+    <div className="chips">
+      <button className={"chip" + (!fmt ? " on" : "")} style={{ "--cc": "#90CEA1" }} onClick={() => setFmt(null)}>{media === "tv" ? "Todas as séries" : "Todos os filmes"}{counts && <span className="n">{counts.all}</span>}</button>
+      {list.map((f) => (counts && !counts[f.id]) ? null : (
+        <button key={f.id} className={"chip" + (fmt === f.id ? " on" : "")} style={{ "--cc": "#90CEA1" }} onClick={() => setFmt(fmt === f.id ? null : f.id)}>{f.l}{counts && <span className="n">{counts[f.id]}</span>}</button>
+      ))}
+    </div>
+  );
+}
+
 /* =================================================================
    6. MINHA LISTA
 ================================================================= */
@@ -733,9 +829,10 @@ const SORTS_LIB = [
 ];
 
 function LibraryView() {
-  const { items, setTab } = useContext(Ctx);
+  const { items, setTab, mode: media } = useContext(Ctx);
   const [st, setSt] = usePersist("rl_st", "todos");
-  const [media, setMedia] = usePersist("rl_media", "all");
+  const [fmt, setFmt] = useState(null);
+  useEffect(() => setFmt(null), [media]);
   const [sort, setSort] = usePersist("rl_sort", "prio");
   const [prov, setProv] = usePersist("rl_prov", []);
   const [onlyStream, setOnlyStream] = usePersist("rl_stream", false);
@@ -744,12 +841,18 @@ function LibraryView() {
   const [dur, setDur] = useState(0);
   const [minR, setMinR] = useState(0);
 
-  const active = useMemo(() => items.filter((i) => i.status !== "assistido"), [items]);
+  const active = useMemo(() => items.filter((i) => i.status !== "assistido" && (media === "all" || i.media === media)), [items, media]);
   const nPreciso = active.filter((i) => i.status === "preciso").length;
+  const fmtCounts = useMemo(() => {
+    if (media === "all") return null;
+    const c = { all: active.length };
+    FORMATS[media].forEach((f) => { c[f.id] = active.filter((i) => f.test(i)).length; });
+    return c;
+  }, [active, media]);
 
   const base = useMemo(() => active.filter((i) =>
-    (st === "todos" || i.status === st) && (media === "all" || i.media === media)
-  ), [active, st, media]);
+    (st === "todos" || i.status === st) && matchFormat(i, media, fmt)
+  ), [active, st, media, fmt]);
 
   const provCounts = useMemo(() => {
     const c = {}; const logos = {};
@@ -783,7 +886,7 @@ function LibraryView() {
     return r.sort(cmp);
   }, [base, prov, onlyStream, style, genres, dur, minR, sort]);
 
-  const nActive = (prov.length ? 1 : 0) + (onlyStream ? 1 : 0) + (genres.length ? 1 : 0) + (dur ? 1 : 0) + (minR ? 1 : 0) + (media !== "all" ? 1 : 0) + (sort !== "prio" ? 1 : 0);
+  const nActive = (prov.length ? 1 : 0) + (onlyStream ? 1 : 0) + (genres.length ? 1 : 0) + (dur ? 1 : 0) + (minR ? 1 : 0) + (sort !== "prio" ? 1 : 0);
   const stObj = style && STYLES.find((s) => s.id === style);
 
   const panels = (
@@ -803,12 +906,6 @@ function LibraryView() {
         <div className="sect"><Check on={onlyStream} onClick={() => setOnlyStream(!onlyStream)}>Só o que está em algum streaming</Check></div>
       </Panel>
       <Panel title="Filtros" defOpen>
-        <div className="sect">
-          <p className="lbl">Mostre-me</p>
-          <Radio on={media === "all"} onClick={() => setMedia("all")}>Filmes e séries</Radio>
-          <Radio on={media === "movie"} onClick={() => setMedia("movie")}>Só filmes</Radio>
-          <Radio on={media === "tv"} onClick={() => setMedia("tv")}>Só séries</Radio>
-        </div>
         <div className="sect">
           <p className="lbl">Duração (filme ou episódio)</p>
           <div className="tags">{DUR.map((d) => <Tag key={d.v} on={dur === d.v} onClick={() => setDur(d.v)}>{d.l}</Tag>)}</div>
@@ -830,9 +927,9 @@ function LibraryView() {
   if (!active.length) {
     return (
       <div className="wrap">
-        <div className="ptitle">Minha lista</div>
+        <div className="ptitle">Minha lista {media !== "all" && <small>{media === "tv" ? "séries" : "filmes"}</small>}</div>
         <div className="empty">
-          <h3>Sua lista está vazia</h3>
+          <h3>{media === "all" ? "Sua lista está vazia" : media === "tv" ? "Nenhuma série na lista" : "Nenhum filme na lista"}</h3>
           <p>Busque um título pelo nome ou explore o que está em alta nas plataformas do Brasil.</p>
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 18, flexWrap: "wrap" }}>
             <button className="btn pri" onClick={() => setTab("search")}><Icon n="search" s={18} /> Buscar título</button>
@@ -845,7 +942,8 @@ function LibraryView() {
 
   return (
     <div className="wrap">
-      <div className="ptitle">Minha lista <small>{active.length} títulos · {nPreciso} preciso assistir</small></div>
+      <div className="ptitle">{media === "tv" ? "Minhas séries" : media === "movie" ? "Meus filmes" : "Minha lista"} <small>{active.length} títulos · {nPreciso} preciso assistir</small></div>
+      <FormatChips media={media} fmt={fmt} setFmt={setFmt} counts={fmtCounts} />
       <div className="chips">
         {[["todos", "Tudo", active.length, "#E8A33A"], ["preciso", "Preciso assistir", nPreciso, "#1F6FFF"], ["quero", "Quero assistir", active.length - nPreciso, "#8E97AB"]].map(([v, l, n, c]) => (
           <button key={v} className={"chip" + (st === v ? " on" : "")} style={{ "--cc": c }} onClick={() => setSt(v)}>{l} <span className="n">{n}</span></button>
@@ -883,7 +981,7 @@ const PRESETS = [
 ];
 function isoDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
 
-async function discover({ media, preset, style, provIds, stream, sort, page }) {
+async function discover({ media, preset, style, provIds, stream, sort, page, fmt }) {
   const isM = media === "movie";
   const dk = isM ? "primary_release_date" : "first_air_date";
   const p = { page, include_adult: false, watch_region: "BR" };
@@ -902,6 +1000,8 @@ async function discover({ media, preset, style, provIds, stream, sort, page }) {
     const g = st.g[media] || [];
     if (g.length) p.with_genres = g.join("|");
   }
+  const f = fmt && (FORMATS[media] || []).find((x) => x.id === fmt);
+  if (f) Object.entries(f.q).forEach(([k, v]) => { p[k] = v; });
   if (sort === "rating") { s = "vote_average.desc"; if (!p["vote_count.gte"]) p["vote_count.gte"] = isM ? 300 : 100; }
   if (sort === "recent") { s = `${dk}.desc`; p[`${dk}.lte`] = isoDays(0); if (!p["vote_count.gte"]) p["vote_count.gte"] = 5; }
   if (sort === "pop") s = "popularity.desc";
@@ -910,8 +1010,11 @@ async function discover({ media, preset, style, provIds, stream, sort, page }) {
 }
 
 function ExploreView({ init }) {
-  const { byKey } = useContext(Ctx);
-  const [media, setMedia] = usePersist("rx_media", "movie");
+  const { byKey, mode } = useContext(Ctx);
+  const [localMedia, setMedia] = usePersist("rx_media", "movie");
+  const media = mode === "all" ? localMedia : mode;
+  const [fmt, setFmt] = useState(null);
+  useEffect(() => setFmt(null), [media]);
   const [preset, setPreset] = useState("trend");
   const [style, setStyle] = useState(null);
   const [prov, setProv] = usePersist("rx_prov", []);
@@ -930,7 +1033,7 @@ function ExploreView({ init }) {
   useEffect(() => {
     if (!init) return;
     if (init.style !== undefined) setStyle(init.style);
-    if (init.media) setMedia(init.media);
+    if (init.media && mode === "all") setMedia(init.media);
     if (init.preset) setPreset(init.preset);
   }, [init && init.n]);
 
@@ -941,7 +1044,7 @@ function ExploreView({ init }) {
     const id = ++reqId.current;
     setLoading(true); setErr("");
     try {
-      const r = await discover({ media, preset: effPreset, style, provIds, stream, sort, page: pg });
+      const r = await discover({ media, preset: effPreset, style, provIds, stream, sort, page: pg, fmt });
       if (id !== reqId.current) return;
       const mapped = (r.results || []).map((x) => fromResult(x, media));
       setRes((old) => (pg === 1 ? mapped : [...old, ...mapped.filter((m) => !old.some((o) => o.tmdbId === m.tmdbId))]));
@@ -949,11 +1052,12 @@ function ExploreView({ init }) {
     } catch (e) { if (id === reqId.current) setErr(e.message); }
     if (id === reqId.current) setLoading(false);
   }
-  useEffect(() => { setRes([]); load(1); }, [media, effPreset, style, provIds.join(","), stream, sort]);
+  useEffect(() => { setRes([]); load(1); }, [media, effPreset, style, provIds.join(","), stream, sort, fmt]);
 
   const shown = hideList ? res.filter((t) => !byKey.has(keyOf(t))) : res;
   const stObj = style && STYLES.find((s) => s.id === style);
-  const title = `${media === "movie" ? "Filmes" : "Séries"} · ${(PRESETS.find((p) => p.id === effPreset) || PRESETS[0]).l}`;
+  const fObj = fmt && FORMATS[media].find((f) => f.id === fmt);
+  const title = `${fObj ? fObj.l : media === "movie" ? "Filmes" : "Séries"} · ${(PRESETS.find((p) => p.id === effPreset) || PRESETS[0]).l}`;
   const nActive = prov.length + (style ? 1 : 0) + (sort !== "auto" ? 1 : 0) + (!stream ? 1 : 0) + (hideList ? 1 : 0);
 
   const panels = (
@@ -970,11 +1074,6 @@ function ExploreView({ init }) {
       </Panel>
       <Panel title="Filtros" defOpen>
         <div className="sect">
-          <p className="lbl">Mostre-me</p>
-          <Radio on={media === "movie"} onClick={() => setMedia("movie")}>Filmes</Radio>
-          <Radio on={media === "tv"} onClick={() => setMedia("tv")}>Séries</Radio>
-        </div>
-        <div className="sect">
           <Check on={hideList} onClick={() => setHideList(!hideList)}>Esconder o que já está na lista</Check>
         </div>
         <div className="sect">
@@ -989,8 +1088,9 @@ function ExploreView({ init }) {
     <div className="wrap">
       <div className="ptitle">
         <span>{title}</span>
-        <div className="seg"><button className={media === "movie" ? "on" : ""} onClick={() => setMedia("movie")}>Filmes</button><button className={media === "tv" ? "on" : ""} onClick={() => setMedia("tv")}>Séries</button></div>
+        {mode === "all" && <div className="seg"><button className={media === "movie" ? "on" : ""} onClick={() => setMedia("movie")}>Filmes</button><button className={media === "tv" ? "on" : ""} onClick={() => setMedia("tv")}>Séries</button></div>}
       </div>
+      <FormatChips media={media} fmt={fmt} setFmt={setFmt} />
       <div className="chips">
         {PRESETS.filter((p) => !p.tvOnly || media === "tv").map((p) => (
           <button key={p.id} className={"chip" + (effPreset === p.id ? " on" : "")} style={{ "--cc": p.cc }} onClick={() => setPreset(p.id)}>{p.l}</button>
@@ -1069,7 +1169,7 @@ function SearchView() {
    9. DETALHE DO TÍTULO
 ================================================================= */
 function DetailView({ t }) {
-  const { byKey, setStatus, openPerson, goExplore } = useContext(Ctx);
+  const { byKey, setStatus, openPerson, goExplore, openTriage, toast } = useContext(Ctx);
   const [d, setD] = useState(null);
   const [om, setOm] = useState(null);
   const [err, setErr] = useState("");
@@ -1094,7 +1194,7 @@ function DetailView({ t }) {
         const ent = byKey.get(keyOf(t));
         if (ent) {
           const s = summarize(det, media, o);
-          const upd = { providers: s.providers, providersLink: s.providersLink, providersAt: s.providersAt, keywords: s.keywords, runtime: s.runtime, seasons: s.seasons, episodes: s.episodes, poster: s.poster, backdrop: s.backdrop, genreNames: s.genreNames, genres: s.genres };
+          const upd = { providers: s.providers, providersLink: s.providersLink, providersAt: s.providersAt, keywords: s.keywords, runtime: s.runtime, seasons: s.seasons, episodes: s.episodes, poster: s.poster, backdrop: s.backdrop, genreNames: s.genreNames, genres: s.genres, tvType: s.tvType, countries: s.countries };
           if (o || !ent.ratings) { upd.ratings = s.ratings; upd.ratingsAt = s.ratingsAt; }
           fbDb.collection(COL).doc(keyOf(t)).update(upd).catch(() => {});
         }
@@ -1211,6 +1311,25 @@ function DetailView({ t }) {
           {act("assistido", "Assistido", "eye", "done")}
           {e && <button className="act rm" onClick={() => setStatus(t, null)}><Icon n="trash" s={17} />Remover</button>}
         </div>
+        {e && e.status === "assistido" && (
+          <div className="indbox">
+            {e.ind ? (
+              <>
+                <span className={"badge " + (e.ind.veredito === "obrigatorio" ? "gold" : "ind")} style={{ position: "static", borderRadius: 6 }}>{vLabel(e.ind.veredito)}</span>
+                {(e.ind.pra || []).map((x) => <span key={x} className="tag">{x}</span>)}
+                {(e.ind.clima || []).map((x) => <span key={x} className="tag">{x}</span>)}
+                <span style={{ flex: 1 }} />
+                <button className="btn" style={{ padding: "7px 12px" }} onClick={() => openTriage(t)}>Editar</button>
+                <button className="btn" style={{ padding: "7px 12px" }} onClick={() => shareText(shareBlock(e), toast)}><Icon n="share" s={16} />Compartilhar</button>
+              </>
+            ) : (
+              <>
+                <span className="note" style={{ flex: 1 }}>Você assistiu. Quer colocar nas suas indicações?</span>
+                <button className="btn pri" style={{ padding: "7px 14px" }} onClick={() => openTriage(t)}><Icon n="star" s={16} />Fazer triagem</button>
+              </>
+            )}
+          </div>
+        )}
 
         {err && <p className="errmsg">{err}</p>}
         {!d && !err && <div className="spin" />}
@@ -1387,14 +1506,172 @@ function PersonView({ id }) {
    11. ASSISTIDOS
 ================================================================= */
 function WatchedView() {
-  const { items } = useContext(Ctx);
-  const list = items.filter((i) => i.status === "assistido").sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
+  const { items, mode, openTriage } = useContext(Ctx);
+  const [fmt, setFmt] = useState(null);
+  useEffect(() => setFmt(null), [mode]);
+  const all = items.filter((i) => i.status === "assistido" && (mode === "all" || i.media === mode));
+  const list = all.filter((i) => matchFormat(i, mode, fmt)).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
+  const pend = all.filter((i) => !i.ind && !i.indSkip).length;
   return (
     <div className="wrap">
-      <div className="ptitle">Assistidos <small>{list.length} títulos</small></div>
+      <div className="ptitle">Assistidos <small>{all.length} títulos{pend ? ` · ${pend} sem triagem` : ""}</small></div>
+      <FormatChips media={mode} fmt={fmt} setFmt={setFmt} />
       {list.length === 0 ? <div className="empty"><h3>Nada por aqui ainda</h3><p>Quando você marcar um título como assistido, ele sai da lista de desejos e vem para cá.</p></div>
-        : <div className="grid">{list.map((i) => <Card key={keyOf(i)} t={fromEntry(i)} extra={i.watchedAt ? "Visto em " + new Date(i.watchedAt).toLocaleDateString("pt-BR") : null} />)}</div>}
+        : <div className="grid">{list.map((i) => <Card key={keyOf(i)} t={fromEntry(i)} extra={i.ind ? [vLabel(i.ind.veredito), ...(i.ind.clima || []).slice(0, 1)].join(" · ") : (i.watchedAt ? "Visto em " + new Date(i.watchedAt).toLocaleDateString("pt-BR") : null)} />)}</div>}
     </div>
+  );
+}
+
+/* =================================================================
+   11b. MINHAS INDICAÇÕES
+================================================================= */
+function IndicacoesView() {
+  const { items, mode, toast, setTab } = useContext(Ctx);
+  const [ver, setVer] = useState("todos");
+  const [fmt, setFmt] = useState(null);
+  const [pra, setPra] = useState([]);
+  const [clima, setClima] = useState([]);
+  const [prov, setProv] = useState([]);
+  const [style, setStyle] = useState(null);
+  const [sort, setSort] = useState("ver");
+  useEffect(() => setFmt(null), [mode]);
+
+  const all = useMemo(() => items.filter((i) => i.status === "assistido" && i.ind && (mode === "all" || i.media === mode)), [items, mode]);
+  const base = all.filter((i) => matchFormat(i, mode, fmt));
+  const cnt = (v) => base.filter((i) => i.ind.veredito === v).length;
+  const provList = useMemo(() => {
+    const c = {}, logos = {};
+    base.forEach((i) => (i.providers || []).forEach((p) => { c[p.name] = (c[p.name] || 0) + 1; logos[p.name] = p.logo; }));
+    return { c, list: Object.keys(c).sort((a, b) => c[b] - c[a]).map((n) => ({ name: n, logo: logos[n] })) };
+  }, [base]);
+  const stObj = style && STYLES.find((x) => x.id === style);
+  const VORD = { obrigatorio: 0, recomendo: 1, nichado: 2 };
+  const list = base.filter((i) =>
+    (ver === "todos" || i.ind.veredito === ver) &&
+    (!pra.length || pra.every((x) => (i.ind.pra || []).includes(x))) &&
+    (!clima.length || clima.some((x) => (i.ind.clima || []).includes(x))) &&
+    (!prov.length || (i.providers || []).some((p) => prov.includes(p.name))) &&
+    (!stObj || matchStyle(i, stObj))
+  ).sort(sort === "ver" ? (a, b) => (VORD[a.ind.veredito] - VORD[b.ind.veredito]) || ((b.ratings && b.ratings.avg) || 0) - ((a.ratings && a.ratings.avg) || 0)
+    : sort === "rating" ? (a, b) => ((b.ratings && b.ratings.avg) || 0) - ((a.ratings && a.ratings.avg) || 0)
+    : (a, b) => (b.ind.at || 0) - (a.ind.at || 0));
+  const styleCounts = STYLES.map((x) => ({ x, n: base.filter((i) => matchStyle(i, x)).length })).filter((o) => o.n);
+  const tog = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const nActive = pra.length + clima.length + prov.length + (style ? 1 : 0) + (sort !== "ver" ? 1 : 0);
+
+  function shareAll() {
+    if (!list.length) return;
+    const head = "Minhas indicações" + (pra.length ? ` pra ver: ${pra.join(", ").toLowerCase()}` : "") + (prov.length ? ` (${prov.join(", ")})` : "") + ":";
+    shareText(head + "\n\n" + list.map(shareBlock).join("\n\n"), toast);
+  }
+
+  const panels = (
+    <>
+      <Panel title="Ordenar">
+        {[["ver", "Veredito (obrigatórios primeiro)"], ["rating", "Nota média"], ["recent", "Indicados recentemente"]].map(([v, l]) => <Radio key={v} on={sort === v} onClick={() => setSort(v)}>{l}</Radio>)}
+      </Panel>
+      <Panel title="Pra quem e clima" count={pra.length + clima.length} defOpen>
+        <p className="lbl">Pra ver com</p>
+        <div className="tags">{PRA_QUEM.map((x) => <Tag key={x} on={pra.includes(x)} onClick={() => tog(pra, setPra, x)}>{x}</Tag>)}</div>
+        <div className="sect">
+          <p className="lbl">Clima</p>
+          <div className="tags">{CLIMAS.map((x) => <Tag key={x} on={clima.includes(x)} onClick={() => tog(clima, setClima, x)}>{x}</Tag>)}</div>
+        </div>
+      </Panel>
+      <Panel title="Onde assistir" count={prov.length || provList.list.length} defOpen>
+        {provList.list.length ? <ProviderTiles provs={provList.list} sel={prov} setSel={setProv} counts={provList.c} /> : <p className="note">Nenhuma indicação está em streaming por assinatura agora.</p>}
+      </Panel>
+      {styleCounts.length > 0 && (
+        <Panel title="Estilo" count={style ? 1 : 0}>
+          <div className="tags">{styleCounts.map(({ x, n }) => <Tag key={x.id} on={style === x.id} onClick={() => setStyle(style === x.id ? null : x.id)}>{x.nome} ({n})</Tag>)}</div>
+        </Panel>
+      )}
+    </>
+  );
+
+  return (
+    <div className="wrap">
+      <div className="ptitle">
+        <span>Minhas indicações</span><small>{all.length} títulos</small>
+        {list.length > 0 && <button className="btn pri" style={{ marginLeft: "auto", padding: "8px 14px", fontSize: 14.5 }} onClick={shareAll}><Icon n="share" s={17} />Compartilhar {list.length}</button>}
+      </div>
+      <FormatChips media={mode} fmt={fmt} setFmt={setFmt} />
+      <div className="chips">
+        <button className={"chip" + (ver === "todos" ? " on" : "")} onClick={() => setVer("todos")}>Todas <span className="n">{base.length}</span></button>
+        {VEREDITOS.map((v) => <button key={v.v} className={"chip" + (ver === v.v ? " on" : "")} style={{ "--cc": v.v === "obrigatorio" ? "#E8A33A" : v.v === "recomendo" ? "#21D07A" : "#8E97AB" }} onClick={() => setVer(v.v)}>{v.l} <span className="n">{cnt(v.v)}</span></button>)}
+      </div>
+      <div style={{ height: 6 }} />
+      {all.length === 0 ? (
+        <div className="empty">
+          <h3>Nenhuma indicação ainda</h3>
+          <p>Ao marcar um título como assistido, o Radar pergunta se ele entra aqui e faz a triagem: veredito, pra quem e clima. Também dá para indicar algo que você já viu antes: busque o título e use "Já assisti" no menu dos três pontinhos.</p>
+          <button className="btn pri" style={{ marginTop: 16 }} onClick={() => setTab("search")}><Icon n="search" s={18} />Buscar título</button>
+        </div>
+      ) : (
+        <WithFilters panels={panels} active={nActive}>
+          {list.length === 0 ? <div className="empty"><h3>Nada com esses filtros</h3></div>
+            : <div className="grid">{list.map((i) => <Card key={keyOf(i)} t={fromEntry(i)} showProv extra={[(i.ind.pra || []).slice(0, 2).join(", "), (i.ind.clima || [])[0]].filter(Boolean).join(" · ")} />)}</div>}
+        </WithFilters>
+      )}
+    </div>
+  );
+}
+
+/* =================================================================
+   11c. TRIAGEM (ao marcar assistido)
+================================================================= */
+function TriageSheet({ t, onClose }) {
+  const { byKey, toast } = useContext(Ctx);
+  const e = byKey.get(keyOf(t));
+  const editing = !!(e && e.ind);
+  const [step, setStep] = useState(editing ? "form" : "ask");
+  const [ver, setVer] = useState(e && e.ind ? e.ind.veredito : null);
+  const [pra, setPra] = useState(e && e.ind ? e.ind.pra || [] : []);
+  const [clima, setClima] = useState(e && e.ind ? e.ind.clima || [] : []);
+  const tog = (arr, set, v) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const ref = fbDb.collection(COL).doc(keyOf(t));
+  async function save() {
+    if (!ver) { toast("Escolha o veredito"); return; }
+    try { await ref.update({ ind: { veredito: ver, pra, clima, at: (e && e.ind && e.ind.at) || Date.now() }, indSkip: null }); toast("Salvo nas indicações"); onClose(); }
+    catch (err) { toast("Erro: " + err.message); }
+  }
+  async function skip() { try { await ref.update({ indSkip: true }); } catch (err) {} onClose(); }
+  async function removeInd() { try { await ref.update({ ind: null }); toast("Tirado das indicações"); } catch (err) {} onClose(); }
+  const stylesHit = e ? STYLES.filter((x) => matchStyle(e, x)).map((x) => x.nome) : [];
+  const provs = e ? (e.providers || []).map((p) => p.name) : [];
+  return (
+    <Overlay onClose={onClose}>
+      <div className="sheet">
+        <div className="grab" />
+        <div className="shead">
+          {t.poster && <img src={IMG + "w154" + t.poster} alt="" />}
+          <div><b>{t.title}</b><span>{editing ? "Editar indicação" : "Marcado como assistido"}</span></div>
+        </div>
+        {step === "ask" ? (
+          <>
+            <p className="tq" style={{ fontSize: 17 }}>Entra nas suas indicações?</p>
+            <div className="bigchoice">
+              <button className="y" onClick={() => setStep("form")}>Sim, indico</button>
+              <button onClick={skip}>Não, só assistido</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="tq">Veredito</p>
+            <div className="vopts">{VEREDITOS.map((v) => <button key={v.v} className={"vopt" + (ver === v.v ? " on" : "")} onClick={() => setVer(v.v)}><b>{v.l}</b><span>{v.d}</span></button>)}</div>
+            <p className="tq">Pra ver com <span className="note" style={{ fontWeight: 400 }}>(pode marcar vários)</span></p>
+            <div className="tags">{PRA_QUEM.map((x) => <Tag key={x} on={pra.includes(x)} onClick={() => tog(pra, setPra, x)}>{x}</Tag>)}</div>
+            <p className="tq">Clima</p>
+            <div className="tags">{CLIMAS.map((x) => <Tag key={x} on={clima.includes(x)} onClick={() => tog(clima, setClima, x)}>{x}</Tag>)}</div>
+            <div className="autoinfo">Preenchido pelo app: {[stylesHit.join(", ") || null, provs.join(", ") || "fora do streaming", e && e.runtime ? (e.media === "tv" ? `${fmtRun(e.runtime)}/ep` : fmtRun(e.runtime)) : null].filter(Boolean).join(" · ")}</div>
+            <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
+              <button className="btn pri" style={{ flex: 1, justifyContent: "center", padding: 13 }} onClick={save}>Salvar indicação</button>
+              {editing ? <button className="btn danger" onClick={removeInd}>Tirar das indicações</button> : <button className="btn" onClick={skip}>Agora não</button>}
+            </div>
+          </>
+        )}
+      </div>
+    </Overlay>
   );
 }
 
@@ -1501,7 +1778,7 @@ function SettingsView({ user, cfg, onRefresh }) {
    13. MENU DE AÇÕES (os três pontinhos)
 ================================================================= */
 function ActionSheet({ t, onClose }) {
-  const { byKey, setStatus, openTitle } = useContext(Ctx);
+  const { byKey, setStatus, openTitle, openTriage, toast } = useContext(Ctx);
   const e = byKey.get(keyOf(t));
   const go = (st) => { onClose(); setStatus(t, st); };
   return (
@@ -1515,6 +1792,8 @@ function ActionSheet({ t, onClose }) {
         {(!e || e.status !== "preciso") && <button className="sopt" onClick={() => go("preciso")}><Icon n="bolt" />Preciso assistir</button>}
         {(!e || e.status !== "quero") && <button className="sopt" onClick={() => go("quero")}><Icon n="plus" />{e && e.status === "assistido" ? "Voltar para a lista (quero assistir)" : "Quero assistir"}</button>}
         {(!e || e.status !== "assistido") && <button className="sopt" onClick={() => go("assistido")}><Icon n="eye" />Já assisti</button>}
+        {e && e.status === "assistido" && <button className="sopt" onClick={() => { onClose(); openTriage(t); }}><Icon n="star" />{e.ind ? "Editar indicação" : "Classificar como indicação"}</button>}
+        {e && e.ind && <button className="sopt" onClick={() => { onClose(); shareText(shareBlock(e), toast); }}><Icon n="share" />Compartilhar indicação</button>}
         <button className="sopt" onClick={() => { onClose(); openTitle(t); }}><Icon n="info" />Ver detalhes</button>
         {e && <button className="sopt danger" onClick={() => go(null)}><Icon n="trash" />Remover da lista</button>}
         <button className="sopt mut" onClick={onClose}>Cancelar</button>
@@ -1528,7 +1807,7 @@ function ActionSheet({ t, onClose }) {
 ================================================================= */
 async function refreshEntries(list, force) {
   const now = Date.now(), DAY = 864e5;
-  const q = list.filter((e) => e.status !== "assistido" && (force || !e.providersAt || now - e.providersAt > 3 * DAY));
+  const q = list.filter((e) => (e.media === "tv" && e.tvType === undefined) || (e.status !== "assistido" && (force || !e.providersAt || now - e.providersAt > 3 * DAY)));
   let i = 0;
   async function worker() {
     while (i < q.length) {
@@ -1537,6 +1816,7 @@ async function refreshEntries(list, force) {
         const wp = await tmdb(`/${e.media}/${e.tmdbId}/watch/providers`, {}, { cache: false });
         const p = extractProviders(wp);
         const upd = { providers: p.list, providersLink: p.link, providersAt: Date.now() };
+        if (e.media === "tv" && e.tvType === undefined) { try { const tv = await tmdb(`/tv/${e.tmdbId}`); upd.tvType = tv.type || null; } catch (x) {} }
         if (OMDB_KEY && e.imdbId && (force || !e.ratingsAt || now - e.ratingsAt > 14 * DAY || !e.ratings || e.ratings.n < 2)) {
           const om = await omdb(e.imdbId);
           if (om) { upd.ratings = parseRatings(e.ratings ? e.ratings.tmdb : null, 999, om); upd.ratingsAt = Date.now(); }
@@ -1557,6 +1837,8 @@ function Main({ user, cfg }) {
   const [menu, setMenu] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const [exploreInit, setExploreInit] = useState(null);
+  const [mode, setMode] = usePersist("r_mode", "all");
+  const [triage, setTriage] = useState(null);
   const toastT = useRef(null);
   const refreshed = useRef(false);
 
@@ -1590,21 +1872,25 @@ function Main({ user, cfg }) {
         const s = summarize(d, t.media, om);
         await ref.set({ ...s, status, addedAt: now, statusAt: now, watchedAt: status === "assistido" ? now : null });
       }
-      toast(status === "assistido" ? "Marcado como assistido" : `Em "${STATUS_LABEL[status]}"`);
+      if (status === "assistido") setTriage({ media: t.media, tmdbId: t.tmdbId, title: t.title, poster: t.poster });
+      else toast(`Em "${STATUS_LABEL[status]}"`);
     } catch (e) { toast("Erro: " + e.message); }
   }
 
   const ctx = {
-    items, byKey, setStatus, toast, setTab,
+    items, byKey, setStatus, toast, setTab, mode,
+    openTriage: (t) => setTriage({ media: t.media, tmdbId: t.tmdbId, title: t.title, poster: t.poster }),
     openTitle: (t) => setStack((s) => [...s, { type: "title", t: { media: t.media, tmdbId: t.tmdbId, title: t.title, poster: t.poster, date: t.date } }]),
     openPerson: (id) => setStack((s) => [...s, { type: "person", id }]),
     openMenu: (t) => setMenu(t),
     goExplore: (o) => { setStack([]); setExploreInit({ ...o, n: Date.now() }); setTabRaw("explore"); window.scrollTo(0, 0); },
   };
 
-  const nList = items.filter((i) => i.status !== "assistido").length;
-  const nSeen = items.length - nList;
-  const TABS = [["list", "Minha lista", "list", nList], ["explore", "Explorar", "compass"], ["search", "Buscar", "search"], ["watched", "Assistidos", "eye", nSeen], ["settings", "Ajustes", "gear"]];
+  const inMode = (i) => mode === "all" || i.media === mode;
+  const nList = items.filter((i) => i.status !== "assistido" && inMode(i)).length;
+  const nSeen = items.filter((i) => i.status === "assistido" && inMode(i)).length;
+  const nInd = items.filter((i) => i.status === "assistido" && i.ind && inMode(i)).length;
+  const TABS = [["list", "Minha lista", "list", nList], ["explore", "Explorar", "compass"], ["search", "Buscar", "search"], ["ind", "Indicações", "star", nInd], ["watched", "Assistidos", "eye", nSeen], ["settings", "Ajustes", "gear"]];
 
   return (
     <Ctx.Provider value={ctx}>
@@ -1614,9 +1900,10 @@ function Main({ user, cfg }) {
           <nav className="nav">
             {TABS.filter((x) => x[0] !== "search" && x[0] !== "settings").map(([k, l, , n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{n ? <span className="n">{n}</span> : null}</button>)}
           </nav>
+          <div className="mseg">{[["all", "Tudo"], ["movie", "Filmes"], ["tv", "Séries"]].map(([v, l]) => <button key={v} className={mode === v ? "on" : ""} onClick={() => { setMode(v); setStack([]); window.scrollTo(0, 0); }}>{l}</button>)}</div>
           <span className="sp" />
           <button className={"ibtn only-d" + (tab === "search" ? " on" : "")} onClick={() => setTab("search")} aria-label="Buscar"><Icon n="search" s={18} /></button>
-          <button className={"ibtn only-d" + (tab === "settings" ? " on" : "")} onClick={() => setTab("settings")} aria-label="Ajustes"><Icon n="gear" s={18} /></button>
+          <button className={"ibtn only-d keep" + (tab === "settings" ? " on" : "")} onClick={() => setTab("settings")} aria-label="Ajustes"><Icon n="gear" s={18} /></button>
         </div>
       </header>
 
@@ -1626,12 +1913,13 @@ function Main({ user, cfg }) {
           {tab === "explore" && <ExploreView init={exploreInit} />}
           {tab === "search" && <SearchView />}
           {tab === "watched" && <WatchedView />}
+          {tab === "ind" && <IndicacoesView />}
           {tab === "settings" && <SettingsView user={user} cfg={cfg} onRefresh={(f) => refreshEntries(items, f)} />}
         </main>
       )}
 
       <nav className="tabbar">
-        {TABS.map(([k, l, ic]) => <button key={k} className={tab === k && !stack.length ? "on" : ""} onClick={() => setTab(k)}><Icon n={ic} s={22} />{l === "Minha lista" ? "Lista" : l}</button>)}
+        {TABS.filter((x) => x[0] !== "settings").map(([k, l, ic]) => <button key={k} className={tab === k && !stack.length ? "on" : ""} onClick={() => setTab(k)}><Icon n={ic} s={22} />{l === "Minha lista" ? "Lista" : l}</button>)}
       </nav>
 
       {stack.map((p, i) => (
@@ -1645,6 +1933,7 @@ function Main({ user, cfg }) {
       ))}
 
       {menu && <ActionSheet t={menu} onClose={() => setMenu(null)} />}
+      {triage && <TriageSheet t={triage} onClose={() => setTriage(null)} />}
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </Ctx.Provider>
   );
