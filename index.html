@@ -1016,11 +1016,11 @@ function LibraryView() {
 ================================================================= */
 const PRESETS = [
   { id: "trend", l: "Populares", cc: "#E8A33A" },
+  { id: "airing", l: "Saiu agora", cc: "#D946EF" },
   { id: "new", l: "Novidades no streaming", cc: "#E8A33A" },
   { id: "year", l: `Lançamentos de ${new Date().getFullYear()}`, cc: "#E8A33A" },
   { id: "top", l: "Mais bem avaliados", cc: "#E8A33A" },
   { id: "gems", l: "Joias escondidas", cc: "#E8A33A" },
-  { id: "airing", l: "Com episódio novo", cc: "#D946EF", tvOnly: true },
 ];
 function isoDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
 
@@ -1035,7 +1035,10 @@ async function discover({ media, preset, style, provIds, stream, sort, page, fmt
   if (preset === "year") { if (isM) p.primary_release_year = new Date().getFullYear(); else p.first_air_date_year = new Date().getFullYear(); }
   if (preset === "top") { s = "vote_average.desc"; p["vote_count.gte"] = isM ? 1000 : 300; }
   if (preset === "gems") { s = "vote_average.desc"; p["vote_average.gte"] = 7.2; p["vote_count.gte"] = isM ? 100 : 60; p["vote_count.lte"] = isM ? 1200 : 500; }
-  if (preset === "airing" && !isM) { p["air_date.gte"] = isoDays(-7); p["air_date.lte"] = isoDays(7); }
+  if (preset === "airing") {
+    if (isM) { p["primary_release_date.gte"] = isoDays(-120); p["primary_release_date.lte"] = isoDays(0); p["vote_count.gte"] = 20; }
+    else { p["air_date.gte"] = isoDays(-14); p["air_date.lte"] = isoDays(0); p["vote_count.gte"] = 40; p.without_genres = "10767,10763,10766"; }
+  }
   if (style) {
     const st = STYLES.find((x) => x.id === style);
     const ids = await resolveKeywords(st.kw);
@@ -1081,7 +1084,7 @@ function ExploreView({ init }) {
   }, [init && init.n]);
 
   const provIds = useMemo(() => provs.filter((p) => prov.includes(p.name)).flatMap((p) => p.ids), [provs, prov]);
-  const effPreset = preset === "airing" && media === "movie" ? "trend" : preset;
+  const effPreset = preset;
 
   async function load(pg) {
     const id = ++reqId.current;
@@ -1147,7 +1150,7 @@ function ExploreView({ init }) {
       <div className="chips">
         {STYLES.map((s) => <button key={s.id} className={"chip" + (style === s.id ? " on" : "")} style={{ "--cc": s.cc }} onClick={() => setStyle(style === s.id ? null : s.id)}>{s.nome}</button>)}
       </div>
-      {stObj ? <p className="stylehint">Na linha de <b>{stObj.ex}</b></p> : <div style={{ height: 6 }} />}
+      {stObj ? <p className="stylehint">Na linha de <b>{stObj.ex}</b></p> : effPreset === "airing" ? <p className="stylehint">{media === "tv" ? "Séries que lançaram episódio nos últimos 14 dias" : "Filmes lançados nos últimos 4 meses"}{stream ? ", disponíveis em streaming no Brasil" : ""}.</p> : <div style={{ height: 6 }} />}
       <WithFilters panels={panels} active={nActive}>
         {err && <div className="empty"><h3>Não foi possível carregar</h3><p>{err}</p></div>}
         {!err && shown.length === 0 && !loading && <div className="empty"><h3>Nenhum resultado</h3><p>Tente outra combinação de plataforma e estilo.</p></div>}
